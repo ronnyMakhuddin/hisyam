@@ -1,0 +1,67 @@
+// Utilitas bersama (file berawalan _ tidak menjadi route di Vercel).
+import { neon } from '@neondatabase/serverless';
+import { timingSafeEqual } from 'node:crypto';
+
+let _sql = null;
+export function db() {
+  if (!_sql) {
+    if (!process.env.DATABASE_URL) throw Object.assign(new Error('DATABASE_URL belum diatur di Vercel.'), { publik: true });
+    _sql = neon(process.env.DATABASE_URL);
+  }
+  return _sql;
+}
+export function _setDb(fake) { _sql = fake; }
+
+export function send(res, status, data) {
+  res.statusCode = status;
+  res.setHeader('Content-Type', 'application/json; charset=utf-8');
+  res.setHeader('Cache-Control', 'no-store');
+  res.end(JSON.stringify(data));
+}
+export const fail = (res, status, pesan) => send(res, status, { ok: false, pesan });
+
+export async function body(req) {
+  if (req.body && typeof req.body === 'object') return req.body;
+  if (typeof req.body === 'string') { try { return JSON.parse(req.body); } catch { return {}; } }
+  const chunks = [];
+  for await (const c of req) chunks.push(c);
+  try { return JSON.parse(Buffer.concat(chunks).toString('utf8') || '{}'); } catch { return {}; }
+}
+export function wrap(fn) {
+  return async (req, res) => {
+    try { await fn(req, res); } catch (e) {
+      console.error(e);
+      fail(res, 500, e.publik ? e.message : 'Terjadi kesalahan di server. Coba lagi sebentar.');
+    }
+  };
+}
+
+export function teks(v, maks = 200) {
+  const t = String(v ?? '').replace(/\s+/g, ' ').trim().slice(0, maks);
+  return t || null;
+}
+export function tahun(v) {
+  const n = Number(v);
+  return Number.isInteger(n) && n >= 1800 && n <= 2100 ? n : null;
+}
+export function pasangan(v) {
+  const arr = Array.isArray(v) ? v : [];
+  return arr.map(p => ({ nama: teks(p?.nama, 150), wafat: !!p?.wafat })).filter(p => p.nama).slice(0, 6);
+}
+
+function samaAman(a, b) {
+  const x = Buffer.from(String(a)); const y = Buffer.from(String(b));
+  return x.length === y.length && timingSafeEqual(x, y);
+}
+// Kode akses keluarga (opsional). Jika ACCESS_CODE diatur, data hanya bisa dibaca dengan kode itu.
+export function bolehBaca(req) {
+  const kode = process.env.ACCESS_CODE;
+  if (!kode) return true;
+  const k = req.headers['x-kode'] || '';
+  return samaAman(k, kode) || isAdmin(req);
+}
+export function isAdmin(req) {
+  const pw = process.env.ADMIN_PASSWORD;
+  if (!pw) return false;
+  return samaAman(req.headers['x-admin'] || '', pw);
+}

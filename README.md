@@ -1,0 +1,42 @@
+# Silsilah Bani KH. Hisyam bin H. Basri
+
+Aplikasi web silsilah keluarga besar (dzurriyah) KH. Hisyam bin H. Basri, Catakgayam Mojowarno Jombang.
+Data awal diambil dari buku *Silsilah Bani H. Hisyam bin Basri* (Reuni ke-2, 2026).
+
+- Frontend: HTML + CSS + JavaScript murni (`index.html`, `assets/`), mobile-first. Desain: `DESIGN.md`.
+- Backend: Vercel Serverless Functions (`api/`), Node 20.
+- Database: Neon Postgres, database **`silsilah`** (`@neondatabase/serverless`).
+
+## Fitur
+
+| Alamat | Isi |
+|---|---|
+| `/#/` | Beranda: statistik dan 9 bani |
+| `/#/pohon` · `/#/pohon/<id>` | Pohon keluarga bertingkat, filter per bani, buka/tutup cabang |
+| `/#/cari` | Cari nama anggota, pasangan, atau NIK; filter generasi |
+| `/#/p/<id>` | Profil: NIK, generasi, orang tua, pasangan, alamat, telepon (tautan WA), anak, saudara |
+| `/#/hubungan` | Cek hubungan kekerabatan dua anggota (sepupu, mindoan, keponakan, dll.) + leluhur bersama |
+| `/#/tentang` | Biografi singkat, cara membaca NIK, lokasi penting, susunan pengurus |
+| `/#/admin` | Pengurus: tambah/ubah/hapus anggota, tinjau usulan keluarga |
+
+Keluarga bisa mengirim **usulan koreksi / tambahan data** dari setiap profil; pengurus meninjaunya di `/#/admin`.
+NIK dihitung otomatis dari urutan anak (`urut`), sama dengan cara baca di buku.
+
+## Deploy ke Vercel
+
+1. Vercel → **Add New → Project** → impor repo ini (Framework Preset **Other**, tanpa build command).
+2. **Settings → Environment Variables**:
+   - `DATABASE_URL` — string koneksi Neon ke database **`silsilah`** (Neon Console → Connect → pilih database `silsilah`).
+   - `ADMIN_PASSWORD` — kata sandi pengurus.
+   - `ACCESS_CODE` — *(disarankan)* kode keluarga; bila diisi, data hanya tampil setelah kode dimasukkan.
+3. **Redeploy**. Setiap push ke `main` akan ter-deploy otomatis.
+
+Skema ada di `db/schema.sql`. **Data keluarga tidak disimpan di repo ini** (repo publik) — data sudah dimuat langsung ke Neon.
+`scripts/parse_pdf.py` dan `scripts/tosql.mjs` adalah alat yang dipakai untuk mengekstrak data dari PDF buku.
+
+## Pengembangan lokal
+
+```bash
+npm install
+node test/devserver.mjs            # http://localhost:3000 dengan data contoh (kata sandi pengurus: pengurus)
+```

@@ -1,0 +1,47 @@
+// Server lokal untuk mencoba tampilan tanpa Neon: node test/devserver.mjs [data.json]
+// data.json opsional: array anggota {id,parent_id,urut,nama,...}. Tanpa itu dipakai data contoh kecil.
+import http from 'node:http';
+import { readFileSync, existsSync } from 'node:fs';
+import { extname, join } from 'node:path';
+import { _setDb } from '../api/_lib.js';
+import data from '../api/data.js';
+import admin from '../api/admin.js';
+import usulan from '../api/usulan.js';
+
+const root = new URL('..', import.meta.url).pathname;
+let anggota = process.argv[2] ? JSON.parse(readFileSync(process.argv[2], 'utf8')) : [
+  { id: 1, parent_id: null, urut: 0, nama: 'KH. Contoh Leluhur', jk: 'L', tahun_lahir: 1900, wafat: true, ibu: null, pasangan: [{ nama: 'Hj. Istri', wafat: true }] },
+  { id: 2, parent_id: 1, urut: 1, nama: 'Hj. Anak Pertama', jk: 'P', wafat: false, pasangan: [{ nama: 'H. Menantu', wafat: false }] },
+  { id: 3, parent_id: 1, urut: 2, nama: 'H. Anak Kedua', jk: 'L', wafat: false, pasangan: [] },
+  { id: 4, parent_id: 2, urut: 1, nama: 'Cucu Satu', wafat: false, pasangan: [] },
+  { id: 5, parent_id: 3, urut: 1, nama: 'Cucu Dua', wafat: false, pasangan: [] },
+];
+const usul = [];
+const fake = async (strings, ...vals) => {
+  const q = strings.join('?');
+  if (/FROM anggota ORDER BY/.test(q)) return anggota;
+  if (/FROM info/.test(q)) return [];
+  if (/count\(\*\)::int AS n FROM usulan/.test(q)) return [{ n: 0 }];
+  if (/INSERT INTO usulan/.test(q)) { usul.push({ id: usul.length + 1, anggota_id: vals[0], jenis: vals[1], pengirim: vals[2], kontak: vals[3], isi: vals[4], status: 'baru', dibuat: new Date() }); return []; }
+  if (/FROM usulan u/.test(q)) return usul;
+  if (/UPDATE usulan/.test(q)) { const u = usul.find((x) => x.id === vals[1]); if (u) u.status = vals[0]; return []; }
+  if (/SELECT id FROM anggota WHERE id=/.test(q)) return anggota.filter((a) => a.id === vals[0]);
+  if (/INSERT INTO anggota/.test(q)) { const id = Math.max(...anggota.map((a) => a.id)) + 1; anggota.push({ id, parent_id: vals[0], urut: vals[1], nama: vals[2], jk: vals[3], tahun_lahir: vals[4], wafat: vals[5], ibu: vals[6], pasangan: JSON.parse(vals[7]), alamat: vals[8], telepon: vals[9], catatan: vals[10] }); return [{ id }]; }
+  if (/UPDATE anggota SET/.test(q)) { const a = anggota.find((x) => x.id === vals[10]); if (!a) return []; Object.assign(a, { nama: vals[0], jk: vals[1], urut: vals[2], tahun_lahir: vals[3], wafat: vals[4], ibu: vals[5], pasangan: JSON.parse(vals[6]), alamat: vals[7], telepon: vals[8], catatan: vals[9] }); return [{ id: a.id }]; }
+  if (/count\(\*\)::int AS n FROM anggota WHERE parent_id/.test(q)) return [{ n: anggota.filter((a) => a.parent_id === vals[0]).length }];
+  if (/DELETE FROM anggota/.test(q)) { const i = anggota.findIndex((a) => a.id === vals[0] && a.parent_id); if (i < 0) return []; anggota.splice(i, 1); return [{ id: vals[0] }]; }
+  throw new Error('Query tiruan belum ditangani: ' + q);
+};
+_setDb(fake);
+process.env.ADMIN_PASSWORD ??= 'pengurus';
+const types = { '.html': 'text/html', '.js': 'text/javascript', '.css': 'text/css', '.svg': 'image/svg+xml' };
+http.createServer(async (req, res) => {
+  const url = new URL(req.url, 'http://x');
+  if (url.pathname === '/api/data') return data(req, res);
+  if (url.pathname === '/api/admin') return admin(req, res);
+  if (url.pathname === '/api/usulan') return usulan(req, res);
+  const f = join(root, url.pathname === '/' ? 'index.html' : url.pathname);
+  if (!f.startsWith(root) || !existsSync(f)) { res.statusCode = 404; return res.end('404'); }
+  res.setHeader('Content-Type', types[extname(f)] || 'application/octet-stream');
+  res.end(readFileSync(f));
+}).listen(process.env.PORT || 3000, () => console.log('http://localhost:' + (process.env.PORT || 3000)));
