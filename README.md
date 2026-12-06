@@ -24,7 +24,7 @@ Keluarga mengirim **usulan terstruktur** dari setiap profil: koreksi data (isian
 
 Database lama perlu kolom baru: `ALTER TABLE usulan ADD COLUMN IF NOT EXISTS data JSONB, ADD COLUMN IF NOT EXISTS diputus TIMESTAMPTZ;` (sudah ada di `db/schema.sql`).
 
-**Foto profil.** Setiap anggota bisa punya satu foto (disimpan di tabel `foto` di Neon, bukan di repo). Pengurus menekan **Foto** di profil untuk mengunggah, mengetuk wajah, dan mengatur zoom potongan avatar. Keluarga memakai **Usulkan foto**, yang juga harus disetujui pengurus. Foto dari buku bisa diimpor sekaligus lewat **Impor foto** di halaman Pengurus (berkas JSON berisi `nik`, `data`, `kecil`, `pos`, `keterangan`).
+**Foto profil.** Setiap anggota bisa punya satu foto (disimpan di tabel `foto` di Neon, bukan di repo). Pengurus menekan **Foto** di profil untuk mengunggah, mengetuk wajah, dan mengatur zoom potongan avatar. Keluarga memakai **Usulkan foto**, yang juga harus disetujui pengurus.
 NIK dihitung otomatis dari urutan anak (`urut`), sama dengan cara baca di buku.
 
 Titik peta awal adalah **perkiraan per desa/kecamatan** dari alamat di buku (`lokasi_perkiraan = TRUE`). Lokasi persis bisa diisi pengurus

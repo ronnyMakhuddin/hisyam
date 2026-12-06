@@ -672,27 +672,9 @@ async function pageAdmin() {
   const baru = r.usulan.filter((u) => u.status === 'baru').length;
   app.innerHTML = `<div class="section-head"><h1>Pengurus</h1><button class="btn btn-ghost btn-sm" id="out">Keluar</button></div>
     <div class="card"><p style="margin:0">Usulan dari keluarga cukup <b>diverifikasi</b>: tekan <b>Setujui &amp; terapkan</b> dan data di silsilah berubah otomatis, atau <b>Tolak</b>. Tidak perlu mengetik ulang.</p></div>
-    <div class="card section"><h2 style="margin:0 0 6px">Impor foto</h2><p class="small muted" style="margin:0 0 10px">Unggah berkas <b>foto-buku.json</b> (foto dari buku silsilah yang sudah dipasangkan ke anggotanya). Foto yang sudah ada akan diganti.</p>
-      <label class="btn btn-ghost btn-sm">${ic('cam')} Pilih berkas JSON<input type="file" id="impFoto" accept=".json,application/json" hidden></label> <span class="small muted" id="impMsg"></span></div>
     <div class="section-head section"><h2>Usulan keluarga ${baru ? `<span class="badge-n">${baru}</span>` : ''}</h2></div>
     <div class="chips" id="fStat" style="padding-top:0">${['baru', 'disetujui', 'ditolak', 'semua'].map((x) => `<button class="chip ${x === (S.fStat || 'baru') ? 'aktif' : ''}" data-fs="${x}">${x[0].toUpperCase() + x.slice(1)}</button>`).join('')}</div>
     <div class="list">${r.usulan.filter((u) => (S.fStat || 'baru') === 'semua' || u.status === (S.fStat || 'baru') || ((S.fStat || 'baru') === 'disetujui' && u.status === 'selesai')).map(usulanCard).join('') || '<div class="empty card">Tidak ada usulan.</div>'}</div>`;
-  $('#impFoto').onchange = async (e) => {
-    const f = e.target.files[0]; if (!f) return;
-    let arr; try { arr = JSON.parse(await f.text()); } catch { return toast('Berkas JSON tidak terbaca.'); }
-    if (!Array.isArray(arr)) return toast('Format berkas tidak sesuai.');
-    const byNik = new Map(S.list.map((x) => [x.nik || '0', x]));
-    let ok = 0; const gagal = [];
-    for (const [i, it] of arr.entries()) {
-      $('#impMsg').textContent = `Mengunggah ${i + 1}/${arr.length}…`;
-      const a = byNik.get(String(it.nik));
-      if (!a) { gagal.push(`${it.nik} (${it.nama || '?'})`); continue; }
-      const x = await api('/api/admin', { method: 'POST', body: JSON.stringify({ aksi: 'foto', id: a.id, foto: it }) });
-      if (x.ok) ok++; else gagal.push(`${it.nik}: ${x.pesan}`);
-    }
-    $('#impMsg').textContent = `${ok} foto masuk.${gagal.length ? ` Gagal: ${gagal.join(', ')}` : ''}`;
-    await load();
-  };
   $('#out').onclick = () => { sessionStorage.removeItem('adminKey'); S.admin = ''; renderNav(); pageAdmin(); };
   app.querySelectorAll('[data-fs]').forEach((b) => (b.onclick = () => { S.fStat = b.dataset.fs; pageAdmin(); }));
   app.querySelectorAll('[data-putus]').forEach((b) => (b.onclick = async () => {
