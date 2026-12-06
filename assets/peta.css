@@ -294,3 +294,12 @@ svg { display: block; }
 @media (max-width: 899px) {
   body[data-sheet="half"] .fab-stack.bottom, body[data-sheet="full"] .fab-stack.bottom { opacity: 0; pointer-events: none; }
 }
+
+/* foto profil */
+.av, .detail-av, .sg-ico { overflow: hidden; }
+.av-img { width: 100%; height: 100%; object-fit: cover; display: block; }
+.pin-foto { position: absolute; left: 3px; top: 3px; width: 22px; height: 22px; border-radius: 50%; object-fit: cover; border: 1.5px solid #fff; background: #fff; }
+.pin-root .pin-foto { left: 4px; top: 4px; width: 28px; height: 28px; border-color: #F2C230; }
+.pin.sel .pin-foto { transform: scale(1.3); transform-origin: 50% 180%; }
+.detail-hero.ada-foto { background-size: cover; background-position: center 30%; }
+.detail-hero.ada-foto::after { display: none; }

@@ -11,6 +11,9 @@
 
   const norm = (s) => String(s || '').toLowerCase().normalize('NFD').replace(/[̀-ͯ]/g, '').replace(/[’'`‘]/g, '')
     .replace(/\b(hj|h|kh|hm|drs|dra|dr|drg|apt|ir|prof)\.?\s/g, ' ').replace(/[^a-z0-9 ]/g, ' ').replace(/\s+/g, ' ').trim();
+  const fotoUrl = (p, kecil) => `/api/foto?id=${p.id}&v=${p.foto_v}${kecil ? '&kecil=1' : ''}${S.kode ? `&k=${encodeURIComponent(S.kode)}` : ''}`;
+  // Isi lingkaran avatar: foto bila ada, selain itu inisial.
+  const avIsi = (p) => (p.foto_v ? `<img class="av-img" src="${fotoUrl(p, true)}" alt="" loading="lazy">` : esc(initials(p.nama)));
   const initials = (n) => norm(n).split(' ').filter((w) => w.length > 1).slice(0, 2).map((w) => w[0].toUpperCase()).join('') || '•';
   const warna = (p) => (p.depth === 0 ? '#2E1046' : WARNA[((p.depth === 1 ? p.urut : p.bani.urut) || 0) % WARNA.length]);
   const pasTeks = (p) => p.pasangan.map((s) => s.nama + (s.wafat ? '*' : '')).join(', ');
@@ -35,9 +38,9 @@
   const markers = new Map();
   function pinIcon(p, sel) {
     if (p.depth === 0) return L.divIcon({ className: '', iconSize: [36, 48], iconAnchor: [18, 47],
-      html: `<div class="pin pin-root${sel ? ' sel' : ''}"><svg viewBox="0 0 28 38"><path d="M14 0C6.3 0 0 6.2 0 13.9 0 24.3 14 38 14 38s14-13.7 14-24.1C28 6.2 21.7 0 14 0z" fill="#2E1046"/><path d="M16 7a7 7 0 1 0 0 13 5.8 5.8 0 1 1 0-13z" fill="#F2C230"/></svg></div>` });
+      html: `<div class="pin pin-root${sel ? ' sel' : ''}"><svg viewBox="0 0 28 38"><path d="M14 0C6.3 0 0 6.2 0 13.9 0 24.3 14 38 14 38s14-13.7 14-24.1C28 6.2 21.7 0 14 0z" fill="#2E1046"/>${p.foto_v ? '' : '<path d="M16 7a7 7 0 1 0 0 13 5.8 5.8 0 1 1 0-13z" fill="#F2C230"/>'}</svg>${p.foto_v ? `<img class="pin-foto" src="${fotoUrl(p, true)}" alt="">` : ''}</div>` });
     return L.divIcon({ className: '', iconSize: [28, 38], iconAnchor: [14, 37],
-      html: `<div class="pin${sel ? ' sel' : ''}"><svg viewBox="0 0 28 38"><path d="M14 0C6.3 0 0 6.2 0 13.9 0 24.3 14 38 14 38s14-13.7 14-24.1C28 6.2 21.7 0 14 0z" fill="${warna(p)}" stroke="rgba(0,0,0,.18)"/></svg><b>${esc(initials(p.nama))}</b></div>` });
+      html: `<div class="pin${sel ? ' sel' : ''}"><svg viewBox="0 0 28 38"><path d="M14 0C6.3 0 0 6.2 0 13.9 0 24.3 14 38 14 38s14-13.7 14-24.1C28 6.2 21.7 0 14 0z" fill="${warna(p)}" stroke="rgba(0,0,0,.18)"/></svg>${p.foto_v ? `<img class="pin-foto" src="${fotoUrl(p, true)}" alt="">` : `<b>${esc(initials(p.nama))}</b>`}</div>` });
   }
   // Beberapa keluarga punya titik yang sama (perkiraan per desa): sebar sedikit agar tidak bertumpuk.
   function posisi(p) {
@@ -137,7 +140,7 @@
   const bar = (k, n, max, kind, col) => `<button class="bar" data-${kind}="${esc(k)}"><span class="lbl">${esc(k)}</span><span class="trk"><span class="fil" style="width:${Math.max(4, (n / max) * 100)}%;${col ? `background:${col}` : ''}"></span></span><span class="num">${n}</span></button>`;
   function rowHtml(p) {
     const b = baniOf(p);
-    return `<button class="row" data-id="${p.id}"><span class="av" style="background:${warna(p)}">${esc(initials(p.nama))}</span>
+    return `<button class="row" data-id="${p.id}"><span class="av" style="background:${warna(p)}">${avIsi(p)}</span>
       <span class="row-main"><b>${esc(p.nama)}${p.wafat ? ' *' : ''}</b><span class="meta"><span>${esc(p.wilayah || '-')}</span><span>${GEN[p.depth] || ''}</span></span>
       ${b ? `<span class="tag" style="background:${warna(b)}1A;color:${warna(b)}">Bani ${esc(b.nama)}</span>` : ''}</span>
       <span class="nik">${esc(p.nik || '0')}</span></button>`;
@@ -162,8 +165,8 @@
     const b = baniOf(p); const kids = S.kids.get(p.id);
     const tel = (p.telepon || '').split(/[,/]/).map((t) => t.trim()).filter(Boolean);
     const wa = tel[0] ? tel[0].replace(/\D/g, '').replace(/^0/, '62') : null;
-    body.innerHTML = `<div class="detail-hero"><button class="icon-btn detail-close" data-close aria-label="Tutup"><svg viewBox="0 0 24 24"><path d="M19 6.4 17.6 5 12 10.6 6.4 5 5 6.4 10.6 12 5 17.6 6.4 19 12 13.4 17.6 19 19 17.6 13.4 12z"/></svg></button>
-        <span class="detail-av" style="background:${warna(p)}">${esc(initials(p.nama))}</span></div>
+    body.innerHTML = `<div class="detail-hero${p.foto_v ? ' ada-foto' : ''}"${p.foto_v ? ` style="background-image:url('${fotoUrl(p)}')"` : ''}><button class="icon-btn detail-close" data-close aria-label="Tutup"><svg viewBox="0 0 24 24"><path d="M19 6.4 17.6 5 12 10.6 6.4 5 5 6.4 10.6 12 5 17.6 6.4 19 12 13.4 17.6 19 19 17.6 13.4 12z"/></svg></button>
+        <span class="detail-av" style="background:${warna(p)}">${avIsi(p)}</span></div>
       <div class="detail-head"><h2>${esc(p.nama)}${p.wafat ? ' *' : ''}</h2><p><span class="nik">${esc(p.nik || '0')}</span> ${GEN[p.depth] || ''}${b ? ` · Bani ${esc(b.nama)}` : ''}</p></div>
       <div class="actions">
         <a class="act primary" href="./#/p/${p.id}"><span><svg viewBox="0 0 24 24"><path d="M12 12a5 5 0 1 0 0-10 5 5 0 0 0 0 10zm0 2c-3.3 0-10 1.7-10 5v3h20v-3c0-3.3-6.7-5-10-5z"/></svg></span>Profil</a>
@@ -179,7 +182,7 @@
       ${kids.length ? `<div class="kids"><h3>Anak</h3>${kids.map((c) => `<a class="kid" href="./#/p/${c.id}"><span class="dot" style="background:${warna(c)}"></span>${esc(c.nama)}${c.wafat ? ' *' : ''}${c.lat != null && (c.lat !== p.lat || c.lng !== p.lng) ? ` <small style="color:var(--g-muted)">· ${esc(c.wilayah || '')}</small>` : ''}</a>`).join('')}</div>` : ''}
       ${p.lokasi_perkiraan ? '<p class="note">Lokasi ini perkiraan dari nama desa/kota di buku. Kalau Anda tahu lokasi rumahnya, tekan <b>Perbarui</b>.</p>' : ''}`;
     if (sheet.dataset.state === 'peek') setSheet('half');
-    if (fly) map.flyTo(posisi(p), Math.max(map.getZoom(), 13), { duration: 0.8 });
+    if (fly && p.lat != null) map.flyTo(posisi(p), Math.max(map.getZoom(), 13), { duration: 0.8 });
     bindView();
   }
 
@@ -266,7 +269,7 @@
     if (wq) wq.oninput = () => {
       const w = norm(wq.value).split(' ').filter(Boolean);
       const rows = w.length ? S.all.filter((p) => w.every((x) => p._key.includes(x))).slice(0, 8) : [];
-      $('#whoList').innerHTML = rows.map((p) => `<button class="sg-item" data-who="${p.id}"><span class="sg-ico" style="background:${warna(p)};color:#fff">${esc(initials(p.nama))}</span><span><b>${esc(p.nama)}</b><small>${esc(p.nik || '0')} · ${esc(p.alamat || '')}</small></span></button>`).join('');
+      $('#whoList').innerHTML = rows.map((p) => `<button class="sg-item" data-who="${p.id}"><span class="sg-ico" style="background:${warna(p)};color:#fff">${avIsi(p)}</span><span><b>${esc(p.nama)}</b><small>${esc(p.nik || '0')} · ${esc(p.alamat || '')}</small></span></button>`).join('');
       $$('[data-who]').forEach((b) => (b.onclick = () => { F.orang = S.byId.get(Number(b.dataset.who)); setView('form', true); }));
     };
     const wr = $('[data-who-reset]', body); if (wr) wr.onclick = () => { F.orang = null; setView('form', true); };
@@ -295,7 +298,7 @@
     const wil = [...new Set(S.pts.map((p) => p.wilayah))].filter((x) => x && w.every((t) => norm(x).includes(t))).slice(0, 3);
     const ppl = S.pts.filter((p) => w.every((t) => p._key.includes(t))).slice(0, 7);
     sg.innerHTML = wil.map((x) => `<button class="sg-item" data-sw="${esc(x)}"><span class="sg-ico"><svg viewBox="0 0 24 24"><path d="M20.5 3l-.2.1L15 5.1 9 3 3.4 4.9c-.2.1-.4.3-.4.5v15.1c0 .3.2.5.5.5l.2-.1L9 18.9l6 2.1 5.6-1.9c.2-.1.4-.3.4-.5V3.5c0-.3-.2-.5-.5-.5z"/></svg></span><span><b>${esc(x)}</b><small>Wilayah · ${S.pts.filter((p) => p.wilayah === x).length} keluarga</small></span></button>`).join('')
-      + ppl.map((p) => `<button class="sg-item" data-sp="${p.id}"><span class="sg-ico" style="background:${warna(p)};color:#fff;font-size:12px;font-weight:700">${esc(initials(p.nama))}</span><span><b>${esc(p.nama)}</b><small>${esc(p.wilayah || '')} · ${GEN[p.depth] || ''}</small></span></button>`).join('')
+      + ppl.map((p) => `<button class="sg-item" data-sp="${p.id}"><span class="sg-ico" style="background:${warna(p)};color:#fff;font-size:12px;font-weight:700">${avIsi(p)}</span><span><b>${esc(p.nama)}</b><small>${esc(p.wilayah || '')} · ${GEN[p.depth] || ''}</small></span></button>`).join('')
       || '<div class="empty" style="padding:16px">Tidak ditemukan di peta</div>';
     sg.classList.remove('hidden');
     $$('[data-sw]', sg).forEach((b) => (b.onclick = () => { q.value = ''; S.q = ''; sg.classList.add('hidden'); S.f.wilayah = new Set([b.dataset.sw]); applyFilter(); fitFiltered(); setView('list'); }));
