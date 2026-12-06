@@ -22,19 +22,23 @@ const fake = async (strings, ...vals) => {
   if (/FROM anggota ORDER BY/.test(q)) return anggota;
   if (/FROM info/.test(q)) return [];
   if (/count\(\*\)::int AS n FROM usulan/.test(q)) return [{ n: 0 }];
-  if (/INSERT INTO usulan/.test(q)) { usul.push({ id: usul.length + 1, anggota_id: vals[0], jenis: vals[1], pengirim: vals[2], kontak: vals[3], isi: vals[4], status: 'baru', dibuat: new Date() }); return []; }
+  if (/INSERT INTO usulan/.test(q)) { usul.push({ id: usul.length + 1, anggota_id: vals[0], jenis: vals[1], pengirim: vals[2], kontak: vals[3], isi: vals[4], lat: vals[5], lng: vals[6], status: 'baru', dibuat: new Date() }); return []; }
   if (/FROM usulan u/.test(q)) return usul;
   if (/UPDATE usulan/.test(q)) { const u = usul.find((x) => x.id === vals[1]); if (u) u.status = vals[0]; return []; }
+  if (/SELECT lat, lng, lokasi_perkiraan FROM anggota/.test(q)) return anggota.filter((a) => a.id === vals[0]);
+  if (/SELECT anggota_id, lat, lng FROM usulan/.test(q)) return usul.filter((u) => u.id === vals[0]);
+  if (/UPDATE anggota SET lat=/.test(q)) { const a = anggota.find((x) => x.id === vals[2]); if (a) Object.assign(a, { lat: vals[0], lng: vals[1], lokasi_perkiraan: false }); return []; }
+  if (/UPDATE usulan SET status='selesai'/.test(q)) { const u = usul.find((x) => x.id === vals[0]); if (u) u.status = 'selesai'; return []; }
   if (/SELECT id FROM anggota WHERE id=/.test(q)) return anggota.filter((a) => a.id === vals[0]);
-  if (/INSERT INTO anggota/.test(q)) { const id = Math.max(...anggota.map((a) => a.id)) + 1; anggota.push({ id, parent_id: vals[0], urut: vals[1], nama: vals[2], jk: vals[3], tahun_lahir: vals[4], wafat: vals[5], ibu: vals[6], pasangan: JSON.parse(vals[7]), alamat: vals[8], telepon: vals[9], catatan: vals[10] }); return [{ id }]; }
-  if (/UPDATE anggota SET/.test(q)) { const a = anggota.find((x) => x.id === vals[10]); if (!a) return []; Object.assign(a, { nama: vals[0], jk: vals[1], urut: vals[2], tahun_lahir: vals[3], wafat: vals[4], ibu: vals[5], pasangan: JSON.parse(vals[6]), alamat: vals[7], telepon: vals[8], catatan: vals[9] }); return [{ id: a.id }]; }
+  if (/INSERT INTO anggota/.test(q)) { const id = Math.max(...anggota.map((a) => a.id)) + 1; anggota.push({ id, parent_id: vals[0], urut: vals[1], nama: vals[2], jk: vals[3], tahun_lahir: vals[4], wafat: vals[5], ibu: vals[6], pasangan: JSON.parse(vals[7]), alamat: vals[8], telepon: vals[9], catatan: vals[10], lat: vals[11], lng: vals[12], wilayah: vals[13], lokasi_perkiraan: false }); return [{ id }]; }
+  if (/UPDATE anggota SET/.test(q)) { const a = anggota.find((x) => x.id === vals[14]); if (!a) return []; Object.assign(a, { nama: vals[0], jk: vals[1], urut: vals[2], tahun_lahir: vals[3], wafat: vals[4], ibu: vals[5], pasangan: JSON.parse(vals[6]), alamat: vals[7], telepon: vals[8], catatan: vals[9], lat: vals[10], lng: vals[11], wilayah: vals[12], lokasi_perkiraan: vals[13] }); return [{ id: a.id }]; }
   if (/count\(\*\)::int AS n FROM anggota WHERE parent_id/.test(q)) return [{ n: anggota.filter((a) => a.parent_id === vals[0]).length }];
   if (/DELETE FROM anggota/.test(q)) { const i = anggota.findIndex((a) => a.id === vals[0] && a.parent_id); if (i < 0) return []; anggota.splice(i, 1); return [{ id: vals[0] }]; }
   throw new Error('Query tiruan belum ditangani: ' + q);
 };
 _setDb(fake);
 process.env.ADMIN_PASSWORD ??= 'pengurus';
-const types = { '.html': 'text/html', '.js': 'text/javascript', '.css': 'text/css', '.svg': 'image/svg+xml' };
+const types = { '.html': 'text/html', '.js': 'text/javascript', '.css': 'text/css', '.svg': 'image/svg+xml', '.png': 'image/png' };
 http.createServer(async (req, res) => {
   const url = new URL(req.url, 'http://x');
   if (url.pathname === '/api/data') return data(req, res);

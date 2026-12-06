@@ -19,6 +19,7 @@ const P = {
   phone: '<path d="M22 16.9v3a2 2 0 0 1-2.2 2 19.8 19.8 0 0 1-8.6-3.1 19.5 19.5 0 0 1-6-6A19.8 19.8 0 0 1 2.1 4.2 2 2 0 0 1 4.1 2h3a2 2 0 0 1 2 1.7c.1.9.4 1.8.7 2.7a2 2 0 0 1-.5 2.1L8 9.8a16 16 0 0 0 6 6l1.3-1.3a2 2 0 0 1 2.1-.4c.9.3 1.8.6 2.7.7a2 2 0 0 1 1.7 2z"/>',
   lock: '<rect x="4" y="11" width="16" height="10" rx="2"/><path d="M8 11V7a4 4 0 0 1 8 0v4"/>',
   users: '<path d="M16 21v-2a4 4 0 0 0-4-4H6a4 4 0 0 0-4 4v2"/><circle cx="9" cy="7" r="4"/><path d="M22 21v-2a4 4 0 0 0-3-3.9M16 3.1a4 4 0 0 1 0 7.8"/>',
+  map: '<path d="M9 4 3 6v14l6-2 6 2 6-2V4l-6 2z"/><path d="M9 4v14M15 6v14"/>',
   more: '<circle cx="5" cy="12" r="1.5"/><circle cx="12" cy="12" r="1.5"/><circle cx="19" cy="12" r="1.5"/>',
 };
 const ic = (n) => `<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">${P[n]}</svg>`;
@@ -76,13 +77,14 @@ function personRow(p, sub) {
 }
 
 // ---------- navigasi ----------
-const NAV = [['#/', 'Beranda', 'home'], ['#/pohon', 'Pohon', 'tree'], ['#/cari', 'Cari', 'search'], ['#/hubungan', 'Hubungan', 'link'], ['#/tentang', 'Tentang', 'book']];
+const NAV = [['#/', 'Beranda', 'home'], ['#/pohon', 'Pohon', 'tree'], ['peta.html', 'Peta', 'map'], ['#/cari', 'Cari', 'search'], ['#/hubungan', 'Hubungan', 'link'], ['#/tentang', 'Tentang', 'book']];
+const NAV_HP = ['#/', '#/pohon', 'peta.html', '#/cari', '#/tentang'];
 function renderNav() {
   const h = location.hash || '#/';
-  const aktif = (href) => (href === '#/' ? h === '#/' || h === '' : h.startsWith(href));
+  const aktif = (href) => (href === '#/' ? h === '#/' || h === '' : href.startsWith('#') && h.startsWith(href));
   $('#topnav').innerHTML = NAV.map(([href, t]) => `<a href="${href}" class="${aktif(href) ? 'aktif' : ''}">${t}</a>`).join('')
     + (S.admin ? `<a href="#/admin" class="${aktif('#/admin') ? 'aktif' : ''}">Pengurus</a>` : '');
-  $('#bottomnav').innerHTML = NAV.map(([href, t, i]) => `<a href="${href}" class="${aktif(href) ? 'aktif' : ''}">${ic(i)}<span>${t}</span></a>`).join('');
+  $('#bottomnav').innerHTML = NAV.filter(([href]) => NAV_HP.includes(href)).map(([href, t, i]) => `<a href="${href}" class="${aktif(href) ? 'aktif' : ''}">${ic(i)}<span>${t}</span></a>`).join('');
 }
 
 function toast(msg) {
@@ -125,6 +127,10 @@ function pageHome() {
           <span class="t"><b>${tampil(a)}</b><small>⚭ ${esc(pasTeks(a))} · ${a.desc} keturunan</small></span></a>`).join('')}
       </div>
       <p class="muted small" style="margin-top:10px">Ungu: putra-putri dari Hj. Asiyah. Hijau: putra-putri dari Hj. Mardliyah. Tanda * berarti sudah wafat.</p>
+    </section>
+    <section class="section map-cta">
+      <a class="card mapcard" href="peta.html"><span class="mapcard-ico">${ic('map')}</span><span><b>Peta Sebaran Bani</b><small>Lihat di mana saja keluarga besar tinggal, per bani dan per kabupaten/kota.</small></span>${ic('chev')}</a>
+      <a class="card mapcard" href="#/hubungan"><span class="mapcard-ico g">${ic('link')}</span><span><b>Cek Hubungan Kekerabatan</b><small>Pilih dua nama untuk tahu hubungan dan leluhur bersamanya.</small></span>${ic('chev')}</a>
     </section>
     <section class="section card">
       <h2>Ada data yang belum benar?</h2>
@@ -237,6 +243,7 @@ function pagePerson(id) {
         <div class="row" style="margin-top:16px">
           <a class="btn btn-ghost btn-sm" href="#/pohon/${p.id}">${ic('tree')} Di pohon</a>
           <a class="btn btn-ghost btn-sm" href="#/hubungan/${p.id}">${ic('link')} Cek hubungan</a>
+          ${p.lat != null ? `<a class="btn btn-ghost btn-sm" href="peta.html#p${p.id}">${ic('map')} Di peta</a>` : ''}
           <button class="btn btn-ghost btn-sm" data-usul>${ic('msg')} Usulkan koreksi</button>
         </div>
         ${S.admin ? `<div class="row" style="margin-top:10px;padding-top:12px;border-top:1px dashed var(--border)">
@@ -370,7 +377,7 @@ function formUsulan(p) {
   const m = modal(`<div class="sheet-head"><h2>Kirim usulan</h2><button class="x" data-close aria-label="Tutup">${ic('x')}</button></div>
     <form id="fu">
       ${p ? `<p class="muted" style="margin-top:0">Tentang: <b>${esc(p.nama)}</b> <span class="nik">${esc(p.nik || '0')}</span></p>` : ''}
-      <label class="f"><span>Jenis</span><select class="input" name="jenis"><option value="koreksi">Koreksi data</option><option value="tambah">Tambah anggota (kelahiran / pernikahan)</option><option value="lainnya">Lainnya</option></select></label>
+      <label class="f"><span>Jenis</span><select class="input" name="jenis"><option value="koreksi">Koreksi data</option><option value="tambah">Tambah anggota (kelahiran / pernikahan)</option><option value="lokasi">Lokasi / alamat</option><option value="lainnya">Lainnya</option></select></label>
       <label class="f"><span>Isi usulan</span><textarea class="input" name="isi" required placeholder="Contoh: Nama yang benar … / Anak ke-3 dari … bernama …, lahir 2025."></textarea></label>
       <div class="row"><label class="f grow"><span>Nama Anda</span><input class="input" name="pengirim" required></label><label class="f grow"><span>No. WA (opsional)</span><input class="input" name="kontak" inputmode="tel"></label></div>
       <input name="situs" tabindex="-1" autocomplete="off" style="position:absolute;left:-9999px" aria-hidden="true">
@@ -404,6 +411,12 @@ function formAnggota(p, parent) {
       <label class="f"><span>Alamat</span><input class="input" name="alamat" value="${esc(d.alamat || '')}"></label>
       <div class="row"><label class="f grow"><span>Telepon / WA</span><input class="input" name="telepon" value="${esc(d.telepon || '')}"></label>
         <label class="f grow"><span>Nama ibu (bila perlu)</span><input class="input" name="ibu" value="${esc(d.ibu || '')}"></label></div>
+      <div class="f"><span style="display:block;font-size:.82rem;font-weight:700;color:var(--text);margin-bottom:4px">Lokasi di peta</span>
+        <div class="row"><input class="input grow" name="lat" placeholder="Latitude (mis. -7.6290)" value="${esc(d.lat ?? '')}" inputmode="decimal">
+          <input class="input grow" name="lng" placeholder="Longitude (mis. 112.2960)" value="${esc(d.lng ?? '')}" inputmode="decimal"></div>
+        <div class="row" style="margin-top:8px"><input class="input grow" name="wilayah" placeholder="Kabupaten/kota (mis. Kab. Jombang)" value="${esc(d.wilayah || '')}">
+          <button type="button" class="btn btn-ghost btn-sm" id="geo">${ic('pin')} Cari dari alamat</button></div>
+        <small class="muted">${d.lokasi_perkiraan ? 'Titik saat ini adalah perkiraan dari nama desa/kota. ' : ''}Bisa juga salin koordinat dari Google Maps (tekan lama di peta).</small></div>
       <label class="f"><span>Catatan</span><textarea class="input" name="catatan" style="min-height:70px">${esc(d.catatan || '')}</textarea></label>
       <button class="btn btn-plum" type="submit" style="width:100%">Simpan</button>
     </form>`);
@@ -417,6 +430,20 @@ function formAnggota(p, parent) {
   $('#pas', m).onchange = (e) => { if (e.target.dataset.w) pas[e.target.dataset.w].wafat = e.target.checked; };
   $('#pas', m).onclick = (e) => { const r = e.target.closest('[data-r]'); if (r) { pas.splice(Number(r.dataset.r), 1); drawPas(); } };
   $('#addpas', m).onclick = () => { pas.push({ nama: '', wafat: false }); drawPas(); };
+  $('#geo', m).onclick = async () => {
+    const f = $('#fa', m); const q = f.alamat.value.trim();
+    if (!q) return toast('Isi alamat dulu.');
+    toast('Mencari lokasi…');
+    try {
+      const r = await fetch(`https://nominatim.openstreetmap.org/search?format=json&limit=1&addressdetails=1&countrycodes=id&q=${encodeURIComponent(q)}`, { headers: { 'Accept-Language': 'id' } });
+      const [hit] = await r.json();
+      if (!hit) return toast('Alamat tidak ditemukan. Coba tulis nama desa + kecamatan + kabupaten.');
+      f.lat.value = Number(hit.lat).toFixed(6); f.lng.value = Number(hit.lon).toFixed(6);
+      const a = hit.address || {}; const kab = a.city || a.county || a.state_district || '';
+      if (kab && !f.wilayah.value) f.wilayah.value = /kota|kabupaten/i.test(kab) ? kab.replace(/^Kabupaten/i, 'Kab.') : kab;
+      toast('Lokasi ditemukan: ' + hit.display_name.split(',').slice(0, 3).join(','));
+    } catch { toast('Gagal mencari lokasi.'); }
+  };
   $('#fa', m).onsubmit = async (e) => {
     e.preventDefault();
     const f = Object.fromEntries(new FormData(e.target));
@@ -453,9 +480,13 @@ async function pageAdmin() {
         <span class="tag ${u.status === 'baru' ? '' : 'w'}">${esc(u.status)}</span></div>
       <p class="small muted" style="margin:2px 0 8px">${new Date(u.dibuat).toLocaleString('id-ID')} · ${esc(u.jenis)}${u.anggota_id ? ` · tentang <a href="#/p/${u.anggota_id}">${esc(u.anggota_nama || '#' + u.anggota_id)}</a>` : ''}</p>
       <p style="margin:0 0 10px;white-space:pre-wrap">${esc(u.isi)}</p>
-      <div class="row">${u.status !== 'selesai' ? `<button class="btn btn-gold btn-sm" data-st="selesai" data-id="${u.id}">Tandai selesai</button>` : ''}${u.status === 'baru' ? `<button class="btn btn-ghost btn-sm" data-st="ditolak" data-id="${u.id}">Tolak</button>` : `<button class="btn btn-ghost btn-sm" data-st="baru" data-id="${u.id}">Buka lagi</button>`}</div>
+      <div class="row">${u.lat != null ? `<a class="btn btn-ghost btn-sm" href="https://www.google.com/maps?q=${u.lat},${u.lng}" target="_blank" rel="noopener">${ic('pin')} Lihat titik</a>${u.status === 'baru' ? `<button class="btn btn-plum btn-sm" data-terapkan="${u.id}">Terapkan lokasi</button>` : ''}` : ''}${u.status !== 'selesai' ? `<button class="btn btn-gold btn-sm" data-st="selesai" data-id="${u.id}">Tandai selesai</button>` : ''}${u.status === 'baru' ? `<button class="btn btn-ghost btn-sm" data-st="ditolak" data-id="${u.id}">Tolak</button>` : `<button class="btn btn-ghost btn-sm" data-st="baru" data-id="${u.id}">Buka lagi</button>`}</div>
     </div>`).join('') || '<div class="empty card">Belum ada usulan.</div>'}</div>`;
   $('#out').onclick = () => { sessionStorage.removeItem('adminKey'); S.admin = ''; renderNav(); pageAdmin(); };
+  app.querySelectorAll('[data-terapkan]').forEach((b) => (b.onclick = async () => {
+    const x = await api('/api/admin', { method: 'POST', body: JSON.stringify({ aksi: 'terapkan_lokasi', id: Number(b.dataset.terapkan) }) });
+    if (!x.ok) return toast(x.pesan); toast('Lokasi diperbarui.'); await load(); pageAdmin();
+  }));
   app.querySelectorAll('[data-st]').forEach((b) => (b.onclick = async () => {
     const x = await api('/api/admin', { method: 'POST', body: JSON.stringify({ aksi: 'status_usulan', id: Number(b.dataset.id), status: b.dataset.st }) });
     if (!x.ok) return toast(x.pesan); pageAdmin();

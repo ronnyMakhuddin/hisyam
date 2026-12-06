@@ -16,11 +16,16 @@ Data awal diambil dari buku *Silsilah Bani H. Hisyam bin Basri* (Reuni ke-2, 202
 | `/#/cari` | Cari nama anggota, pasangan, atau NIK; filter generasi |
 | `/#/p/<id>` | Profil: NIK, generasi, orang tua, pasangan, alamat, telepon (tautan WA), anak, saudara |
 | `/#/hubungan` | Cek hubungan kekerabatan dua anggota (sepupu, mindoan, keponakan, dll.) + leluhur bersama |
+| `/peta.html` | **Peta sebaran Bani** (gaya mapmu): pin per keluarga berwarna per bani, filter bani/wilayah/generasi, statistik per kabupaten/kota, kirim lokasi rumah (ditinjau pengurus) |
 | `/#/tentang` | Biografi singkat, cara membaca NIK, lokasi penting, susunan pengurus |
 | `/#/admin` | Pengurus: tambah/ubah/hapus anggota, tinjau usulan keluarga |
 
 Keluarga bisa mengirim **usulan koreksi / tambahan data** dari setiap profil; pengurus meninjaunya di `/#/admin`.
 NIK dihitung otomatis dari urutan anak (`urut`), sama dengan cara baca di buku.
+
+Titik peta awal adalah **perkiraan per desa/kecamatan** dari alamat di buku (`lokasi_perkiraan = TRUE`). Lokasi persis bisa diisi pengurus
+(form Ubah → Lokasi di peta, ada tombol *Cari dari alamat*) atau dikirim keluarga lewat *Kirim lokasi saya* di peta lalu diterapkan pengurus.
+Peta memakai Leaflet + OpenFreeMap tanpa API key (`assets/basemap.js`, `assets/vendor/`).
 
 ## Deploy ke Vercel
 

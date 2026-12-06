@@ -44,6 +44,12 @@ export function tahun(v) {
   const n = Number(v);
   return Number.isInteger(n) && n >= 1800 && n <= 2100 ? n : null;
 }
+export function koordinat(lat, lng) {
+  const a = Number(lat); const b = Number(lng);
+  if (lat === '' || lat == null || lng === '' || lng == null || !Number.isFinite(a) || !Number.isFinite(b)) return null;
+  if (a < -90 || a > 90 || b < -180 || b > 180) return null;
+  return { lat: Math.round(a * 1e6) / 1e6, lng: Math.round(b * 1e6) / 1e6 };
+}
 export function pasangan(v) {
   const arr = Array.isArray(v) ? v : [];
   return arr.map(p => ({ nama: teks(p?.nama, 150), wafat: !!p?.wafat })).filter(p => p.nama).slice(0, 6);

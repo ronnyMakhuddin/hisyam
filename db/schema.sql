@@ -12,6 +12,10 @@ CREATE TABLE IF NOT EXISTS anggota (
   alamat      TEXT,
   telepon     TEXT,
   catatan     TEXT,
+  lat         DOUBLE PRECISION,                    -- lokasi rumah/keluarga untuk peta sebaran
+  lng         DOUBLE PRECISION,
+  wilayah     TEXT,                                -- kabupaten/kota (untuk statistik peta)
+  lokasi_perkiraan BOOLEAN NOT NULL DEFAULT FALSE, -- TRUE = titik perkiraan dari nama desa/kota
   diubah      TIMESTAMPTZ NOT NULL DEFAULT now()
 );
 CREATE INDEX IF NOT EXISTS anggota_parent_idx ON anggota(parent_id);
@@ -19,11 +23,13 @@ CREATE INDEX IF NOT EXISTS anggota_parent_idx ON anggota(parent_id);
 CREATE TABLE IF NOT EXISTS usulan (
   id          SERIAL PRIMARY KEY,
   anggota_id  INTEGER REFERENCES anggota(id) ON DELETE SET NULL,
-  jenis       TEXT NOT NULL DEFAULT 'koreksi',     -- koreksi | tambah | lainnya
+  jenis       TEXT NOT NULL DEFAULT 'koreksi',     -- koreksi | tambah | lokasi | lainnya
   pengirim    TEXT NOT NULL,
   kontak      TEXT,
   isi         TEXT NOT NULL,
   status      TEXT NOT NULL DEFAULT 'baru',        -- baru | selesai | ditolak
+  lat         DOUBLE PRECISION,                    -- usulan lokasi (jenis 'lokasi')
+  lng         DOUBLE PRECISION,
   dibuat      TIMESTAMPTZ NOT NULL DEFAULT now()
 );
 
