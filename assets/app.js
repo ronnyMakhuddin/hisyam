@@ -249,7 +249,7 @@ function pagePerson(id) {
         <div class="row" style="margin-top:16px">
           <a class="btn btn-ghost btn-sm" href="#/pohon/${p.id}">${ic('tree')} Di pohon</a>
           <a class="btn btn-ghost btn-sm" href="#/hubungan/${p.id}">${ic('link')} Cek hubungan</a>
-          ${p.lat != null ? `<a class="btn btn-ghost btn-sm" href="peta.html#p${p.id}">${ic('map')} Di peta</a>` : ''}
+          ${p.lat != null && !p.wafat ? `<a class="btn btn-ghost btn-sm" href="peta.html#p${p.id}">${ic('map')} Di peta</a>` : ''}
           <button class="btn btn-ghost btn-sm" data-usul>${ic('msg')} Usulkan koreksi</button>
           <button class="btn btn-ghost btn-sm" data-usulanak>${ic('plus')} Usulkan anak</button>
           <button class="btn btn-ghost btn-sm" data-usulfoto>${ic('cam')} ${p.foto_v ? 'Usulkan foto lain' : 'Usulkan foto'}</button>
@@ -452,6 +452,9 @@ function formUsulan(p, jenisAwal = 'koreksi') {
       isi.innerHTML = `<p class="small muted" style="margin:0 0 10px">Foto untuk <b>${esc(orang.nama)}</b>. Foto lama bersama pasangan juga boleh; ketuk wajahnya agar potongan bulat pas.</p><div id="uFoto"></div>
         <label class="f"><span>Keterangan (opsional)</span><input class="input" name="isi" placeholder="mis. foto tahun 1980 bersama istri"></label>`;
       fp = fotoPicker($('#uFoto', isi), null);
+    } else if (jenis === 'lokasi' && orang.wafat) {
+      isi.innerHTML = '<p class="small muted">Anggota yang sudah wafat tidak ditampilkan di peta sebaran.</p>';
+      kirim.hidden = true;
     } else if (jenis === 'lokasi') {
       isi.innerHTML = `<div class="card" style="box-shadow:none;margin-bottom:12px"><p style="margin:0 0 10px">Lokasi rumah ditentukan langsung di peta (GPS atau geser pin), lalu dikirim untuk diverifikasi.</p>
         <a class="btn btn-gold" href="peta.html#kirim${orang.id}">${ic('map')} Buka peta untuk ${esc(orang.nama)}</a></div>`;

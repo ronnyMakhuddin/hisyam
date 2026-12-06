@@ -71,7 +71,8 @@
     if (r.status === 401 && j.perluKode) return gate(!!S.kode);
     if (!j.ok) { toast(j.pesan || 'Gagal memuat data.'); return; }
     build(j.anggota);
-    S.pts = S.all.filter((p) => p.lat != null && p.lng != null);
+    // Yang sudah wafat tidak ditampilkan di peta sebaran.
+    S.pts = S.all.filter((p) => !p.wafat && p.lat != null && p.lng != null);
     applyFilter(); setView('explore');
     if (S.filtered.length) map.fitBounds(L.latLngBounds(S.filtered.filter((p) => p.lng > 110 && p.lng < 114).map((p) => [p.lat, p.lng])), { padding: [40, 40], maxZoom: 10 });
     const m = location.hash.match(/^#p(\d+)/); if (m) openDetail(Number(m[1]), true);
@@ -268,7 +269,7 @@
     const wq = $('#whoQ', body);
     if (wq) wq.oninput = () => {
       const w = norm(wq.value).split(' ').filter(Boolean);
-      const rows = w.length ? S.all.filter((p) => w.every((x) => p._key.includes(x))).slice(0, 8) : [];
+      const rows = w.length ? S.all.filter((p) => !p.wafat && w.every((x) => p._key.includes(x))).slice(0, 8) : [];
       $('#whoList').innerHTML = rows.map((p) => `<button class="sg-item" data-who="${p.id}"><span class="sg-ico" style="background:${warna(p)};color:#fff">${avIsi(p)}</span><span><b>${esc(p.nama)}</b><small>${esc(p.nik || '0')} · ${esc(p.alamat || '')}</small></span></button>`).join('');
       $$('[data-who]').forEach((b) => (b.onclick = () => { F.orang = S.byId.get(Number(b.dataset.who)); setView('form', true); }));
     };
