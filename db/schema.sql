@@ -23,16 +23,26 @@ CREATE INDEX IF NOT EXISTS anggota_parent_idx ON anggota(parent_id);
 CREATE TABLE IF NOT EXISTS usulan (
   id          SERIAL PRIMARY KEY,
   anggota_id  INTEGER REFERENCES anggota(id) ON DELETE SET NULL,
-  jenis       TEXT NOT NULL DEFAULT 'koreksi',     -- koreksi | tambah | lokasi | lainnya
+  jenis       TEXT NOT NULL DEFAULT 'koreksi',     -- koreksi | tambah | lokasi | foto | lainnya
   pengirim    TEXT NOT NULL,
   kontak      TEXT,
   isi         TEXT NOT NULL,
   status      TEXT NOT NULL DEFAULT 'baru',        -- baru | disetujui | ditolak | selesai (pesan)
   lat         DOUBLE PRECISION,                    -- usulan lokasi (jenis 'lokasi')
   lng         DOUBLE PRECISION,
-  data        JSONB,                               -- isi usulan terstruktur: {ubah, lama} | {anak} | {lat, lng}
+  data        JSONB,                               -- isi usulan terstruktur: {ubah, lama} | {anak} | {lat, lng} | {foto}
   diputus     TIMESTAMPTZ,                         -- waktu disetujui / ditolak
   dibuat      TIMESTAMPTZ NOT NULL DEFAULT now()
+);
+
+-- Foto profil, satu per anggota. Disimpan di database (bukan di repo publik), JPEG base64 yang sudah diperkecil.
+CREATE TABLE IF NOT EXISTS foto (
+  anggota_id  INTEGER PRIMARY KEY REFERENCES anggota(id) ON DELETE CASCADE,
+  data        TEXT NOT NULL,                       -- JPEG base64 (maks. ~900 px)
+  kecil       TEXT,                                -- potongan avatar persegi 240 px (JPEG base64)
+  pos         TEXT,                                -- titik wajah + zoom potongan, mis. '75% 25% 2.5'
+  keterangan  TEXT,                                -- mis. 'KH. Mahfudz dan Hj. Ummahatun'
+  diubah      TIMESTAMPTZ NOT NULL DEFAULT now()
 );
 
 -- Konten tambahan yang bisa diubah tanpa deploy ulang: 'lokasi' (daftar tempat + tautan peta), 'pengurus'

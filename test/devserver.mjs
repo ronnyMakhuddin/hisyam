@@ -7,6 +7,7 @@ import { _setDb } from '../api/_lib.js';
 import data from '../api/data.js';
 import admin from '../api/admin.js';
 import usulan from '../api/usulan.js';
+import foto from '../api/foto.js';
 
 const root = new URL('..', import.meta.url).pathname;
 let anggota = process.argv[2] ? JSON.parse(readFileSync(process.argv[2], 'utf8')) : [
@@ -17,9 +18,14 @@ let anggota = process.argv[2] ? JSON.parse(readFileSync(process.argv[2], 'utf8')
   { id: 5, parent_id: 3, urut: 1, nama: 'Cucu Dua', wafat: false, pasangan: [] },
 ];
 const usul = [];
+const fotos = new Map(); // anggota_id -> {data, kecil, pos, keterangan, diubah}
 const fake = async (strings, ...vals) => {
   const q = strings.join('?');
-  if (/FROM anggota ORDER BY/.test(q)) return anggota;
+  if (/FROM anggota a LEFT JOIN foto/.test(q)) return anggota.map((a) => { const f = fotos.get(a.id); return { ...a, foto_v: f ? f.diubah : null, foto_pos: f?.pos ?? null, foto_ket: f?.keterangan ?? null }; });
+  if (/FROM foto WHERE anggota_id=/.test(q)) { const f = fotos.get(vals[0]); return f ? [{ data: /COALESCE/.test(q) ? f.kecil || f.data : f.data }] : []; }
+  if (/INSERT INTO foto/.test(q)) { fotos.set(vals[0], { data: vals[1], kecil: vals[2], pos: vals[3], keterangan: vals[4] ?? fotos.get(vals[0])?.keterangan ?? null, diubah: Date.now() }); return []; }
+  if (/UPDATE foto SET/.test(q)) { const f = fotos.get(vals[3]); if (f) Object.assign(f, { pos: vals[0], kecil: vals[1] ?? f.kecil, keterangan: vals[2], diubah: Date.now() }); return []; }
+  if (/DELETE FROM foto/.test(q)) { fotos.delete(vals[0]); return []; }
   if (/FROM info/.test(q)) return [];
   if (/count\(\*\)::int AS n FROM usulan/.test(q)) return [{ n: 0 }];
   if (/INSERT INTO usulan/.test(q)) { usul.push({ id: usul.length + 1, anggota_id: vals[0], jenis: vals[1], pengirim: vals[2], kontak: vals[3], isi: vals[4], lat: vals[5], lng: vals[6], data: vals[7] ? JSON.parse(vals[7]) : null, status: 'baru', dibuat: new Date() }); return []; }
@@ -49,6 +55,7 @@ http.createServer(async (req, res) => {
   if (url.pathname === '/api/data') return data(req, res);
   if (url.pathname === '/api/admin') return admin(req, res);
   if (url.pathname === '/api/usulan') return usulan(req, res);
+  if (url.pathname === '/api/foto') return foto(req, res);
   const f = join(root, url.pathname === '/' ? 'index.html' : url.pathname);
   if (!f.startsWith(root) || !existsSync(f)) { res.statusCode = 404; return res.end('404'); }
   res.setHeader('Content-Type', types[extname(f)] || 'application/octet-stream');

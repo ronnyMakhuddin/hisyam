@@ -68,6 +68,19 @@ export function rapikan(a = {}) {
     telepon: teks(a.telepon, 80),
   };
 }
+// Foto: terima data URL / base64 JPEG yang sudah diperkecil di peramban.
+export function jpeg(v, maks) {
+  const d = String(v || '').replace(/^data:image\/jpeg;base64,/, '').replace(/\s/g, '');
+  if (!/^\/9j\/[A-Za-z0-9+/]+=*$/.test(d)) return null;
+  if (d.length > maks) throw Object.assign(new Error('Foto terlalu besar.'), { publik: true });
+  return d;
+}
+export function fotoBersih(f = {}) {
+  const data = jpeg(f.data, 700000);
+  if (!data) return null;
+  return { data, kecil: jpeg(f.kecil, 120000), pos: posBersih(f.pos), keterangan: teks(f.keterangan, 200) };
+}
+export const posBersih = (p) => (/^\d{1,3}% \d{1,3}%( \d(\.\d{1,2})?)?$/.test(String(p || '')) ? p : '50% 30% 1');
 export const samaNilai = (x, y) => JSON.stringify(x ?? null) === JSON.stringify(y ?? null);
 
 function samaAman(a, b) {
@@ -78,7 +91,8 @@ function samaAman(a, b) {
 export function bolehBaca(req) {
   const kode = process.env.ACCESS_CODE;
   if (!kode) return true;
-  const k = req.headers['x-kode'] || '';
+  // Header x-kode, atau ?k= untuk <img> yang tidak bisa mengirim header.
+  const k = req.headers['x-kode'] || new URL(req.url || '/', 'http://x').searchParams.get('k') || '';
   return samaAman(k, kode) || isAdmin(req);
 }
 export function isAdmin(req) {

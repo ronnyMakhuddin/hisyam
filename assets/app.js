@@ -14,6 +14,7 @@ const P = {
   x: '<path d="M18 6 6 18M6 6l12 12"/>',
   edit: '<path d="M12 20h9"/><path d="M16.5 3.5a2.1 2.1 0 0 1 3 3L7 19l-4 1 1-4z"/>',
   plus: '<path d="M12 5v14M5 12h14"/>',
+  cam: '<path d="M23 19a2 2 0 0 1-2 2H3a2 2 0 0 1-2-2V8a2 2 0 0 1 2-2h4l2-3h6l2 3h4a2 2 0 0 1 2 2z"/><circle cx="12" cy="13" r="4"/>',
   msg: '<path d="M21 15a2 2 0 0 1-2 2H7l-4 4V5a2 2 0 0 1 2-2h14a2 2 0 0 1 2 2z"/>',
   pin: '<path d="M12 22s7-6.2 7-12a7 7 0 1 0-14 0c0 5.8 7 12 7 12z"/><circle cx="12" cy="10" r="2.5"/>',
   phone: '<path d="M22 16.9v3a2 2 0 0 1-2.2 2 19.8 19.8 0 0 1-8.6-3.1 19.5 19.5 0 0 1-6-6A19.8 19.8 0 0 1 2.1 4.2 2 2 0 0 1 4.1 2h3a2 2 0 0 1 2 1.7c.1.9.4 1.8.7 2.7a2 2 0 0 1-.5 2.1L8 9.8a16 16 0 0 0 6 6l1.3-1.3a2 2 0 0 1 2.1-.4c.9.3 1.8.6 2.7.7a2 2 0 0 1 1.7 2z"/>',
@@ -67,12 +68,16 @@ const initials = (n) => norm(n).split(' ').filter((w) => w.length > 1).slice(0, 
 const tampil = (p) => `${esc(p.nama)}${p.wafat ? ' <span title="Wafat">*</span>' : ''}`;
 const pasTeks = (p) => p.pasangan.map((s) => s.nama + (s.wafat ? '*' : '')).join(', ');
 const ancestors = (p) => { const a = []; let c = p; while (c && c.parent_id) { c = S.byId.get(c.parent_id); if (c) a.unshift(c); } return a; };
+const fotoUrl = (p, kecil) => `/api/foto?id=${p.id}&v=${p.foto_v}${kecil ? '&kecil=1' : ''}${S.kode ? `&k=${encodeURIComponent(S.kode)}` : ''}`;
+const avatar = (p, cls = '') => (p.foto_v
+  ? `<span class="avatar foto ${cls}"><img src="${fotoUrl(p, true)}" alt="" loading="lazy"></span>`
+  : `<span class="avatar ${p.jk || ''} ${cls}">${esc(initials(p.nama))}</span>`);
 const nikTag = (p) => (p.nik ? `<span class="nik">${esc(p.nik)}</span>` : '<span class="nik">0</span>');
 
 function personRow(p, sub) {
   const sm = sub ?? [p.depth ? genName(p.depth) : 'Leluhur', p.bani && p.depth > 1 ? `Bani ${p.bani.nama}` : '', p.pasangan.length ? '⚭ ' + pasTeks(p) : '']
     .filter(Boolean).join(' · ');
-  return `<a class="person" href="#/p/${p.id}"><span class="avatar ${p.jk || ''}">${esc(initials(p.nama))}</span>
+  return `<a class="person" href="#/p/${p.id}">${avatar(p)}
     <span class="t"><b>${tampil(p)}</b><small>${esc(sm)}</small></span>${nikTag(p)}</a>`;
 }
 
@@ -181,7 +186,7 @@ function pageTree(focusId) {
     const k = S.kids.get(p.id); const buka = S.open.has(p.id);
     return `<li class="gen-${p.depth}"><div class="node ${p.id === focusId ? 'hl' : ''}" data-node="${p.id}">
       <button class="tog ${k.length ? '' : 'kosong'} ${buka ? 'buka' : ''}" data-id="${p.id}" aria-label="${buka ? 'Tutup' : 'Buka'} cabang">${ic('chev')}</button>
-      ${nikTag(p)}<span class="nm"><a href="#/p/${p.id}">${tampil(p)}</a>${p.pasangan.length ? `<small>⚭ ${esc(pasTeks(p))}</small>` : ''}</span>
+      ${nikTag(p)}${p.foto_v ? avatar(p, 'mini') : ''}<span class="nm"><a href="#/p/${p.id}">${tampil(p)}</a>${p.pasangan.length ? `<small>⚭ ${esc(pasTeks(p))}</small>` : ''}</span>
       ${k.length ? `<span class="cnt">${k.length} anak</span>` : ''}</div>
       ${buka && k.length ? `<ul>${k.map(nodeHtml).join('')}</ul>` : ''}</li>`;
   }
@@ -229,8 +234,9 @@ function pagePerson(id) {
     <div class="crumbs">${anc.map((a) => `<a href="#/p/${a.id}">${esc(a.nama)}</a><span class="sep">›</span>`).join('')}<b>${esc(p.nama)}</b></div>
     <div class="grid2">
       <div class="card">
-        <div class="profile"><span class="avatar big ${p.jk || ''}">${esc(initials(p.nama))}</span>
+        <div class="profile">${p.foto_v ? `<button class="avatar-btn" data-lihat aria-label="Lihat foto">${avatar(p, 'big')}</button>` : avatar(p, 'big')}
           <div><h1>${tampil(p)}</h1><div class="row">${nikTag(p)}<span class="tag">${esc(genName(p.depth))}</span>${p.wafat ? '<span class="tag w">Wafat</span>' : ''}${p.bani && p.depth > 1 ? `<span class="tag g">Bani ${esc(p.bani.nama)}</span>` : ''}</div></div></div>
+        ${p.foto_v ? `<figure class="foto-profil"><button data-lihat aria-label="Perbesar foto"><img src="${fotoUrl(p)}" alt="Foto ${esc(p.nama)}"></button>${p.foto_ket ? `<figcaption>${esc(p.foto_ket)}</figcaption>` : ''}</figure>` : ''}
         <dl class="kv">
           ${p.depth ? `<dt>Orang tua</dt><dd><a href="#/p/${p.parent_id}">${esc(S.byId.get(p.parent_id).nama)}</a>${p.ibu ? ` &amp; ${esc(p.ibu)}` : (S.byId.get(p.parent_id).pasangan.length ? ` &amp; ${esc(pasTeks(S.byId.get(p.parent_id)))}` : '')}</dd>` : ''}
           <dt>Suami/Istri</dt><dd>${p.pasangan.length ? p.pasangan.map((s) => esc(s.nama) + (s.wafat ? ' *' : '')).join('<br>') : '<span class="muted">–</span>'}</dd>
@@ -246,10 +252,12 @@ function pagePerson(id) {
           ${p.lat != null ? `<a class="btn btn-ghost btn-sm" href="peta.html#p${p.id}">${ic('map')} Di peta</a>` : ''}
           <button class="btn btn-ghost btn-sm" data-usul>${ic('msg')} Usulkan koreksi</button>
           <button class="btn btn-ghost btn-sm" data-usulanak>${ic('plus')} Usulkan anak</button>
+          <button class="btn btn-ghost btn-sm" data-usulfoto>${ic('cam')} ${p.foto_v ? 'Usulkan foto lain' : 'Usulkan foto'}</button>
         </div>
         ${S.admin ? `<div class="row" style="margin-top:10px;padding-top:12px;border-top:1px dashed var(--border)">
           <button class="btn btn-plum btn-sm" data-edit>${ic('edit')} Ubah</button>
           <button class="btn btn-gold btn-sm" data-add>${ic('plus')} Tambah anak</button>
+          <button class="btn btn-ghost btn-sm" data-foto>${ic('cam')} Foto</button>
           ${p.depth && !kids.length ? `<button class="btn btn-danger btn-sm" data-del>Hapus</button>` : ''}</div>` : ''}
       </div>
       <div>
@@ -260,9 +268,12 @@ function pagePerson(id) {
     </div>`;
   app.querySelector('[data-usul]').onclick = () => formUsulan(p, 'koreksi');
   app.querySelector('[data-usulanak]').onclick = () => formUsulan(p, 'tambah');
+  app.querySelector('[data-usulfoto]').onclick = () => formUsulan(p, 'foto');
+  app.querySelectorAll('[data-lihat]').forEach((b) => (b.onclick = () => lihatFoto(p)));
   if (S.admin) {
     app.querySelector('[data-edit]').onclick = () => formAnggota(p, null);
     app.querySelector('[data-add]').onclick = () => formAnggota(null, p);
+    app.querySelector('[data-foto]').onclick = () => formFoto(p);
     const d = app.querySelector('[data-del]');
     if (d) d.onclick = async () => {
       if (!confirm(`Hapus ${p.nama} dari silsilah?`)) return;
@@ -302,7 +313,7 @@ function relasi(a, b) {
 function picker(el, initial, onPick) {
   const render = (p) => {
     if (p) {
-      el.innerHTML = `<div class="picked"><span class="avatar ${p.jk || ''}">${esc(initials(p.nama))}</span><span style="flex:1;min-width:0"><b>${tampil(p)}</b><br><small class="muted">${nikTag(p)} ${esc(genName(p.depth))}</small></span><button class="x" aria-label="Ganti">${ic('x')}</button></div>`;
+      el.innerHTML = `<div class="picked">${avatar(p)}<span style="flex:1;min-width:0"><b>${tampil(p)}</b><br><small class="muted">${nikTag(p)} ${esc(genName(p.depth))}</small></span><button class="x" aria-label="Ganti">${ic('x')}</button></div>`;
       el.querySelector('.x').onclick = () => { onPick(null); render(null); };
       return;
     }
@@ -419,12 +430,12 @@ function formUsulan(p, jenisAwal = 'koreksi') {
     <div class="f"><span style="display:block;font-size:.82rem;font-weight:700;color:var(--text);margin-bottom:4px">Anggota keluarga</span><div id="uOrang"></div></div>
     <div class="chips" id="uJenis" style="padding-top:0">
       <button type="button" class="chip" data-j="koreksi">Koreksi data</button><button type="button" class="chip" data-j="tambah">Tambah anak</button>
-      <button type="button" class="chip" data-j="lokasi">Lokasi rumah</button><button type="button" class="chip" data-j="lainnya">Pesan lain</button></div>
+      <button type="button" class="chip" data-j="foto">Foto</button><button type="button" class="chip" data-j="lokasi">Lokasi rumah</button><button type="button" class="chip" data-j="lainnya">Pesan lain</button></div>
     <form id="fu"><div id="uIsi"></div>
       <div class="row"><label class="f grow"><span>Nama Anda (pengirim)</span><input class="input" name="pengirim" required></label><label class="f grow"><span>No. WA (opsional)</span><input class="input" name="kontak" inputmode="tel"></label></div>
       <input name="situs" tabindex="-1" autocomplete="off" style="position:absolute;left:-9999px" aria-hidden="true">
       <button class="btn btn-plum" type="submit" style="width:100%" id="uKirim">Kirim untuk diverifikasi</button></form>`);
-  let pasK = []; let pasA = [];
+  let pasK = []; let pasA = []; let fp = null;
   const drawIsi = () => {
     m.querySelectorAll('#uJenis .chip').forEach((c) => c.classList.toggle('aktif', c.dataset.j === jenis));
     const isi = $('#uIsi', m); const kirim = $('#uKirim', m); kirim.hidden = false;
@@ -437,6 +448,10 @@ function formUsulan(p, jenisAwal = 'koreksi') {
       isi.innerHTML = `<p class="small muted" style="margin:0 0 10px">Anak baru dari <b>${esc(orang.nama)}</b>. Nomor urut (NIK) diberikan otomatis setelah anak terakhir.</p>${fieldsHtml({}, 'a_')}
         <label class="f"><span>Keterangan (opsional)</span><input class="input" name="isi"></label>`;
       pasA = pasEditor(isi, 'a_', []);
+    } else if (jenis === 'foto') {
+      isi.innerHTML = `<p class="small muted" style="margin:0 0 10px">Foto untuk <b>${esc(orang.nama)}</b>. Foto lama bersama pasangan juga boleh; ketuk wajahnya agar potongan bulat pas.</p><div id="uFoto"></div>
+        <label class="f"><span>Keterangan (opsional)</span><input class="input" name="isi" placeholder="mis. foto tahun 1980 bersama istri"></label>`;
+      fp = fotoPicker($('#uFoto', isi), null);
     } else if (jenis === 'lokasi') {
       isi.innerHTML = `<div class="card" style="box-shadow:none;margin-bottom:12px"><p style="margin:0 0 10px">Lokasi rumah ditentukan langsung di peta (GPS atau geser pin), lalu dikirim untuk diverifikasi.</p>
         <a class="btn btn-gold" href="peta.html#kirim${orang.id}">${ic('map')} Buka peta untuk ${esc(orang.nama)}</a></div>`;
@@ -454,6 +469,7 @@ function formUsulan(p, jenisAwal = 'koreksi') {
     const kirim = { jenis, pengirim: f.pengirim.value, kontak: f.kontak.value, situs: f.situs.value, isi: f.isi ? f.isi.value : '', anggota_id: orang?.id };
     if (jenis === 'koreksi') kirim.ubah = ambil(f, 'k_', pasK);
     if (jenis === 'tambah') kirim.anak = ambil(f, 'a_', pasA);
+    if (jenis === 'foto') { kirim.foto = await fp.get(); if (!kirim.foto.data) return toast('Pilih fotonya dulu.'); }
     const btn = $('#uKirim', m); btn.disabled = true;
     const r = await api('/api/usulan', { method: 'POST', body: JSON.stringify(kirim) });
     btn.disabled = false;
@@ -524,6 +540,90 @@ function formAnggota(p, parent) {
   };
 }
 
+// ---------- foto ----------
+async function kecilkan(file, maks = 900) {
+  const url = URL.createObjectURL(file);
+  try {
+    const img = new Image(); img.src = url; await img.decode();
+    const s = Math.min(1, maks / Math.max(img.naturalWidth, img.naturalHeight));
+    const c = document.createElement('canvas'); c.width = Math.round(img.naturalWidth * s); c.height = Math.round(img.naturalHeight * s);
+    const g = c.getContext('2d'); g.fillStyle = '#fff'; g.fillRect(0, 0, c.width, c.height); g.drawImage(img, 0, 0, c.width, c.height);
+    return c.toDataURL('image/jpeg', 0.82);
+  } finally { URL.revokeObjectURL(url); }
+}
+// Potongan avatar persegi dari titik wajah (x%, y%) dan zoom.
+async function potong(src, pos, sisi = 240) {
+  const img = new Image(); img.src = src; await img.decode();
+  const [x, y, z = 1] = pos.split(' ').map(parseFloat);
+  const w = img.naturalWidth; const h = img.naturalHeight;
+  const s = Math.min(w, h) / Math.max(1, z);
+  const sx = Math.min(Math.max(w * x / 100 - s / 2, 0), w - s); const sy = Math.min(Math.max(h * y / 100 - s / 2, 0), h - s);
+  const c = document.createElement('canvas'); c.width = c.height = sisi;
+  c.getContext('2d').drawImage(img, sx, sy, s, s, 0, 0, sisi, sisi);
+  return c.toDataURL('image/jpeg', 0.85);
+}
+// Pemilih foto: ketuk wajah pada pratinjau dan atur zoom; avatar bulat menampilkan hasil potongan.
+function fotoPicker(el, awal) {
+  const st = { data: null, src: awal?.src || null, pos: awal?.pos || '50% 30% 1', kecil: null, ubahPos: false };
+  const bagian = () => { const [x, y, z = 1] = st.pos.split(' ').map(parseFloat); return { x, y, z }; };
+  const perbarui = async () => { if (!st.src) return; st.kecil = await potong(st.src, st.pos); const av = el.querySelector('.fside img'); if (av) av.src = st.kecil; };
+  const draw = () => {
+    const { x, y, z } = bagian();
+    el.innerHTML = `${st.src ? `<div class="fpick"><div class="fprev"><img src="${st.src}" alt="Pratinjau"><span class="ftitik" style="left:${x}%;top:${y}%"></span></div>
+      <div class="fside"><span class="avatar big foto"><img alt=""></span><small class="muted">Ketuk wajah pada foto, lalu atur zoom.</small>
+      <input type="range" min="1" max="4" step="0.1" value="${z}" aria-label="Zoom potongan"></div></div>` : ''}
+      <label class="btn btn-ghost btn-sm" style="margin-bottom:12px">${ic('cam')} ${st.src ? 'Ganti foto' : 'Pilih foto'}<input type="file" accept="image/*" hidden></label>`;
+    el.querySelector('input[type=file]').onchange = async (e) => {
+      const f = e.target.files[0]; if (!f) return;
+      try { st.data = await kecilkan(f); } catch { return toast('Foto tidak bisa dibaca. Coba foto lain (JPG/PNG).'); }
+      st.src = st.data; st.pos = '50% 30% 1'; draw();
+    };
+    const pv = el.querySelector('.fprev');
+    if (pv) pv.onclick = (e) => {
+      const r = pv.querySelector('img').getBoundingClientRect();
+      const px = Math.round(Math.min(100, Math.max(0, ((e.clientX - r.left) / r.width) * 100)));
+      const py = Math.round(Math.min(100, Math.max(0, ((e.clientY - r.top) / r.height) * 100)));
+      st.pos = `${px}% ${py}% ${bagian().z}`; st.ubahPos = true;
+      const t = pv.querySelector('.ftitik'); t.style.left = px + '%'; t.style.top = py + '%'; perbarui();
+    };
+    const rg = el.querySelector('input[type=range]');
+    if (rg) rg.oninput = () => { const { x, y } = bagian(); st.pos = `${x}% ${y}% ${Number(rg.value)}`; st.ubahPos = true; perbarui(); };
+    perbarui();
+  };
+  draw();
+  return {
+    get: async () => ({ data: st.data, pos: st.pos, kecil: st.src ? await potong(st.src, st.pos) : null }),
+    adaBaru: () => !!st.data, ubahPos: () => st.ubahPos,
+  };
+}
+function lihatFoto(p) {
+  modal(`<div class="sheet-head"><h2>${esc(p.nama)}</h2><button class="x" data-close aria-label="Tutup">${ic('x')}</button></div>
+    <img class="lightbox" src="${fotoUrl(p)}" alt="Foto ${esc(p.nama)}">${p.foto_ket ? `<p class="small muted" style="text-align:center;margin:8px 0 0">${esc(p.foto_ket)}</p>` : ''}`);
+}
+function formFoto(p) {
+  const m = modal(`<div class="sheet-head"><h2>Foto ${esc(p.nama)}</h2><button class="x" data-close aria-label="Tutup">${ic('x')}</button></div>
+    <form id="ff"><div id="fFoto"></div>
+      <label class="f"><span>Keterangan foto</span><input class="input" name="ket" value="${esc(p.foto_ket || '')}" placeholder="mis. KH. Mahfudz dan Hj. Ummahatun"></label>
+      <div class="row"><button class="btn btn-plum grow" type="submit">Simpan</button>${p.foto_v ? '<button class="btn btn-danger" type="button" id="fHapus">Hapus foto</button>' : ''}</div></form>`);
+  const fp = fotoPicker($('#fFoto', m), p.foto_v ? { src: fotoUrl(p), pos: p.foto_pos } : null);
+  $('#ff', m).onsubmit = async (e) => {
+    e.preventDefault();
+    const v = await fp.get(); const ket = e.target.ket.value;
+    if (!v.data && !p.foto_v) return toast('Pilih fotonya dulu.');
+    const r = v.data
+      ? await api('/api/admin', { method: 'POST', body: JSON.stringify({ aksi: 'foto', id: p.id, foto: { ...v, keterangan: ket } }) })
+      : await api('/api/admin', { method: 'POST', body: JSON.stringify({ aksi: 'foto_atur', id: p.id, pos: v.pos, kecil: fp.ubahPos() ? v.kecil : null, keterangan: ket }) });
+    if (!r.ok) return toast(r.pesan || 'Gagal menyimpan foto.');
+    closeModal(); toast('Foto tersimpan.'); await load(); route();
+  };
+  const h = $('#fHapus', m);
+  if (h) h.onclick = async () => {
+    if (!confirm('Hapus foto ini?')) return;
+    const r = await api('/api/admin', { method: 'POST', body: JSON.stringify({ aksi: 'hapus_foto', id: p.id }) });
+    if (!r.ok) return toast(r.pesan); closeModal(); toast('Foto dihapus.'); await load(); route();
+  };
+}
+
 function usulanCard(u) {
   const d = u.data || {}; const baru = u.status === 'baru';
   const tg = { baru: '', disetujui: 'g', selesai: 'g', ditolak: 'w' }[u.status] ?? 'w';
@@ -535,6 +635,10 @@ function usulanCard(u) {
   } else if (u.jenis === 'tambah' && d.anak) {
     const a = d.anak;
     isi = `<p class="small" style="margin:0 0 6px">Tambah anak dari ${nm}</p><table class="diff">${Object.keys(LABEL).filter((k) => k === 'wafat' ? a.wafat : a[k] != null && a[k] !== '' && !(Array.isArray(a[k]) && !a[k].length)).map((k) => `<tr><td>${LABEL[k]}</td><td class="baru" colspan="2">${esc(nilaiTeks(k, a[k]))}</td></tr>`).join('')}</table>`;
+  } else if (u.jenis === 'foto' && d.foto?.data) {
+    isi = `<p class="small" style="margin:0 0 6px">Foto untuk ${nm}</p><div class="foto-usul">${target?.foto_v ? `<figure><img src="${fotoUrl(target)}" alt=""><figcaption>Sekarang</figcaption></figure>` : ''}<figure><img src="data:image/jpeg;base64,${d.foto.data}" alt=""><figcaption>Usulan</figcaption></figure><span class="avatar big foto"><img src="data:image/jpeg;base64,${d.foto.kecil || d.foto.data}" alt=""></span></div>`;
+  } else if (u.jenis === 'foto') {
+    isi = `<p class="small" style="margin:0 0 6px">Foto untuk ${nm}</p>`;
   } else if (u.jenis === 'lokasi' && u.lat != null) {
     isi = `<p class="small" style="margin:0 0 6px">Lokasi rumah ${nm}: <a href="https://www.google.com/maps?q=${u.lat},${u.lng}" target="_blank" rel="noopener">${Number(u.lat).toFixed(5)}, ${Number(u.lng).toFixed(5)} ${ic('pin')}</a></p>`;
   }
@@ -568,9 +672,27 @@ async function pageAdmin() {
   const baru = r.usulan.filter((u) => u.status === 'baru').length;
   app.innerHTML = `<div class="section-head"><h1>Pengurus</h1><button class="btn btn-ghost btn-sm" id="out">Keluar</button></div>
     <div class="card"><p style="margin:0">Usulan dari keluarga cukup <b>diverifikasi</b>: tekan <b>Setujui &amp; terapkan</b> dan data di silsilah berubah otomatis, atau <b>Tolak</b>. Tidak perlu mengetik ulang.</p></div>
+    <div class="card section"><h2 style="margin:0 0 6px">Impor foto</h2><p class="small muted" style="margin:0 0 10px">Unggah berkas <b>foto-buku.json</b> (foto dari buku silsilah yang sudah dipasangkan ke anggotanya). Foto yang sudah ada akan diganti.</p>
+      <label class="btn btn-ghost btn-sm">${ic('cam')} Pilih berkas JSON<input type="file" id="impFoto" accept=".json,application/json" hidden></label> <span class="small muted" id="impMsg"></span></div>
     <div class="section-head section"><h2>Usulan keluarga ${baru ? `<span class="badge-n">${baru}</span>` : ''}</h2></div>
     <div class="chips" id="fStat" style="padding-top:0">${['baru', 'disetujui', 'ditolak', 'semua'].map((x) => `<button class="chip ${x === (S.fStat || 'baru') ? 'aktif' : ''}" data-fs="${x}">${x[0].toUpperCase() + x.slice(1)}</button>`).join('')}</div>
     <div class="list">${r.usulan.filter((u) => (S.fStat || 'baru') === 'semua' || u.status === (S.fStat || 'baru') || ((S.fStat || 'baru') === 'disetujui' && u.status === 'selesai')).map(usulanCard).join('') || '<div class="empty card">Tidak ada usulan.</div>'}</div>`;
+  $('#impFoto').onchange = async (e) => {
+    const f = e.target.files[0]; if (!f) return;
+    let arr; try { arr = JSON.parse(await f.text()); } catch { return toast('Berkas JSON tidak terbaca.'); }
+    if (!Array.isArray(arr)) return toast('Format berkas tidak sesuai.');
+    const byNik = new Map(S.list.map((x) => [x.nik || '0', x]));
+    let ok = 0; const gagal = [];
+    for (const [i, it] of arr.entries()) {
+      $('#impMsg').textContent = `Mengunggah ${i + 1}/${arr.length}…`;
+      const a = byNik.get(String(it.nik));
+      if (!a) { gagal.push(`${it.nik} (${it.nama || '?'})`); continue; }
+      const x = await api('/api/admin', { method: 'POST', body: JSON.stringify({ aksi: 'foto', id: a.id, foto: it }) });
+      if (x.ok) ok++; else gagal.push(`${it.nik}: ${x.pesan}`);
+    }
+    $('#impMsg').textContent = `${ok} foto masuk.${gagal.length ? ` Gagal: ${gagal.join(', ')}` : ''}`;
+    await load();
+  };
   $('#out').onclick = () => { sessionStorage.removeItem('adminKey'); S.admin = ''; renderNav(); pageAdmin(); };
   app.querySelectorAll('[data-fs]').forEach((b) => (b.onclick = () => { S.fStat = b.dataset.fs; pageAdmin(); }));
   app.querySelectorAll('[data-putus]').forEach((b) => (b.onclick = async () => {

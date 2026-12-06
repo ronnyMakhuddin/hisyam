@@ -3,8 +3,9 @@
 //   jenis 'koreksi' : { anggota_id, ubah: {nama, jk, tahun_lahir, wafat, pasangan, alamat, telepon} }
 //   jenis 'tambah'  : { anggota_id (orang tua), anak: {...kolom yang sama} }
 //   jenis 'lokasi'  : { anggota_id, lat, lng }
+//   jenis 'foto'    : { anggota_id, foto: {data (JPEG base64), pos} }
 //   jenis 'lainnya' : { isi } — hanya pesan teks
-import { db, send, fail, wrap, body, teks, bolehBaca, koordinat, rapikan, samaNilai, KOLOM_USUL } from './_lib.js';
+import { db, send, fail, wrap, body, teks, bolehBaca, koordinat, rapikan, samaNilai, KOLOM_USUL, fotoBersih } from './_lib.js';
 
 export default wrap(async (req, res) => {
   if (req.method !== 'POST') return fail(res, 405, 'Metode tidak didukung.');
@@ -14,7 +15,7 @@ export default wrap(async (req, res) => {
   const sql = db();
   const pengirim = teks(b.pengirim, 120);
   const catatan = String(b.isi ?? '').replace(/\r/g, '').trim().slice(0, 3000);
-  const jenis = ['koreksi', 'tambah', 'lokasi', 'lainnya'].includes(b.jenis) ? b.jenis : 'lainnya';
+  const jenis = ['koreksi', 'tambah', 'lokasi', 'foto', 'lainnya'].includes(b.jenis) ? b.jenis : 'lainnya';
   const anggotaId = Number.isInteger(Number(b.anggota_id)) && Number(b.anggota_id) > 0 ? Number(b.anggota_id) : null;
   if (!pengirim) return fail(res, 400, 'Nama pengirim wajib diisi.');
   const [{ n }] = await sql`SELECT count(*)::int AS n FROM usulan WHERE dibuat > now() - interval '1 hour'`;
@@ -39,6 +40,10 @@ export default wrap(async (req, res) => {
       const anak = rapikan(b.anak);
       if (!anak.nama) return fail(res, 400, 'Nama anak wajib diisi.');
       data = { anak };
+    } else if (jenis === 'foto') {
+      const f = fotoBersih(b.foto);
+      if (!f) return fail(res, 400, 'Pilih fotonya dulu.');
+      data = { foto: { data: f.data, kecil: f.kecil, pos: f.pos } };
     } else {
       const k = koordinat(b.lat, b.lng);
       if (!k) return fail(res, 400, 'Tentukan lokasinya dulu.');

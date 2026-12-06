@@ -1,5 +1,5 @@
 // POST /api/admin — aksi pengurus (header x-admin = ADMIN_PASSWORD).
-import { db, send, fail, wrap, body, teks, tahun, pasangan, isAdmin, koordinat, rapikan } from './_lib.js';
+import { db, send, fail, wrap, body, teks, tahun, pasangan, isAdmin, koordinat, rapikan, fotoBersih, posBersih, jpeg } from './_lib.js';
 
 export default wrap(async (req, res) => {
   if (req.method !== 'POST') return fail(res, 405, 'Metode tidak didukung.');
@@ -59,7 +59,9 @@ export default wrap(async (req, res) => {
     }
 
     case 'usulan': {
-      const rows = await sql`SELECT u.*, a.nama AS anggota_nama FROM usulan u LEFT JOIN anggota a ON a.id=u.anggota_id
+      // Data foto hanya dikirim untuk usulan yang belum diputus, agar daftar tetap ringan.
+      const rows = await sql`SELECT u.id, u.anggota_id, u.jenis, u.pengirim, u.kontak, u.isi, u.status, u.lat, u.lng, u.diputus, u.dibuat,
+                                    CASE WHEN u.status='baru' THEN u.data ELSE u.data - 'foto' END AS data, a.nama AS anggota_nama FROM usulan u LEFT JOIN anggota a ON a.id=u.anggota_id
                              ORDER BY (u.status='baru') DESC, u.dibuat DESC LIMIT 300`;
       return send(res, 200, { ok: true, usulan: rows });
     }
@@ -92,6 +94,11 @@ export default wrap(async (req, res) => {
         await sql`INSERT INTO anggota (parent_id, urut, nama, jk, tahun_lahir, wafat, pasangan, alamat, telepon)
                   VALUES (${u.anggota_id}, (SELECT COALESCE(max(urut), 0) + 1 FROM anggota WHERE parent_id=${u.anggota_id}),
                           ${v.nama}, ${v.jk}, ${v.tahun_lahir}, ${v.wafat}, ${JSON.stringify(v.pasangan)}::jsonb, ${v.alamat}, ${v.telepon})`;
+      } else if (u.jenis === 'foto' && d.foto && u.anggota_id) {
+        const f = fotoBersih(d.foto);
+        if (!f) return fail(res, 400, 'Foto pada usulan ini tidak terbaca.');
+        await sql`INSERT INTO foto (anggota_id, data, kecil, pos) VALUES (${u.anggota_id}, ${f.data}, ${f.kecil}, ${f.pos})
+                  ON CONFLICT (anggota_id) DO UPDATE SET data=EXCLUDED.data, kecil=EXCLUDED.kecil, pos=EXCLUDED.pos, diubah=now()`;
       } else if (u.jenis === 'lokasi' && u.lat != null && u.anggota_id) {
         await sql`UPDATE anggota SET lat=${u.lat}, lng=${u.lng}, lokasi_perkiraan=FALSE, diubah=now() WHERE id=${u.anggota_id}`;
       } else {
@@ -100,6 +107,26 @@ export default wrap(async (req, res) => {
       await sql`UPDATE usulan SET status='disetujui', diputus=now() WHERE id=${u.id}`;
       return send(res, 200, { ok: true });
     }
+
+    case 'foto': {
+      const id = Number(b.id);
+      const f = fotoBersih(b.foto);
+      if (!f) return fail(res, 400, 'Foto harus berupa JPEG.');
+      const [a] = await sql`SELECT id FROM anggota WHERE id=${id}`;
+      if (!a) return fail(res, 404, 'Anggota tidak ditemukan.');
+      await sql`INSERT INTO foto (anggota_id, data, kecil, pos, keterangan) VALUES (${id}, ${f.data}, ${f.kecil}, ${f.pos}, ${f.keterangan})
+                ON CONFLICT (anggota_id) DO UPDATE SET data=EXCLUDED.data, kecil=EXCLUDED.kecil, pos=EXCLUDED.pos, keterangan=EXCLUDED.keterangan, diubah=now()`;
+      return send(res, 200, { ok: true });
+    }
+
+    case 'foto_atur': // ubah potongan avatar / keterangan tanpa mengganti foto
+      await sql`UPDATE foto SET pos=${posBersih(b.pos)}, kecil=COALESCE(${jpeg(b.kecil, 120000)}, kecil), keterangan=${teks(b.keterangan, 200)}, diubah=now()
+                WHERE anggota_id=${Number(b.id)}`;
+      return send(res, 200, { ok: true });
+
+    case 'hapus_foto':
+      await sql`DELETE FROM foto WHERE anggota_id=${Number(b.id)}`;
+      return send(res, 200, { ok: true });
 
     case 'tolak':
       await sql`UPDATE usulan SET status='ditolak', diputus=now() WHERE id=${Number(b.id)} AND status='baru'`;

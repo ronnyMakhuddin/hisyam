@@ -23,6 +23,8 @@ Data awal diambil dari buku *Silsilah Bani H. Hisyam bin Basri* (Reuni ke-2, 202
 Keluarga mengirim **usulan terstruktur** dari setiap profil: koreksi data (isian yang sama dengan data asli), tambah anak, lokasi rumah (dari peta), atau pesan. Pengurus di `/#/admin` cukup **memverifikasi**: melihat perbandingan *sekarang → usulan*, lalu tekan **Setujui & terapkan** (data berubah otomatis) atau **Tolak**.
 
 Database lama perlu kolom baru: `ALTER TABLE usulan ADD COLUMN IF NOT EXISTS data JSONB, ADD COLUMN IF NOT EXISTS diputus TIMESTAMPTZ;` (sudah ada di `db/schema.sql`).
+
+**Foto profil.** Setiap anggota bisa punya satu foto (disimpan di tabel `foto` di Neon, bukan di repo). Pengurus menekan **Foto** di profil untuk mengunggah, mengetuk wajah, dan mengatur zoom potongan avatar. Keluarga memakai **Usulkan foto**, yang juga harus disetujui pengurus. Foto dari buku bisa diimpor sekaligus lewat **Impor foto** di halaman Pengurus (berkas JSON berisi `nik`, `data`, `kecil`, `pos`, `keterangan`).
 NIK dihitung otomatis dari urutan anak (`urut`), sama dengan cara baca di buku.
 
 Titik peta awal adalah **perkiraan per desa/kecamatan** dari alamat di buku (`lokasi_perkiraan = TRUE`). Lokasi persis bisa diisi pengurus
