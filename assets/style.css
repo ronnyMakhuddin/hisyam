@@ -250,3 +250,11 @@ html, body { max-width: 100%; overflow-x: clip; }
 .mapcard-ico { flex: none; width: 46px; height: 46px; border-radius: 14px; display: grid; place-items: center; background: var(--plum-800); color: var(--gold-500); }
 .mapcard-ico.g { background: var(--green-100); color: var(--green-600); }
 .mapcard-ico svg { width: 24px; height: 24px; }
+
+/* ---------- tabel perubahan usulan ---------- */
+.diff { width: 100%; border-collapse: collapse; font-size: .86rem; }
+.diff th { text-align: left; font-size: .74rem; color: var(--muted); font-weight: 700; padding: 4px 6px; }
+.diff td { padding: 6px; border-top: 1px solid var(--border); vertical-align: top; overflow-wrap: break-word; word-break: normal; }
+.diff td:first-child { color: var(--muted); font-weight: 600; width: 26%; white-space: nowrap; }
+.diff .lama { color: #8A2C24; text-decoration: line-through; text-decoration-color: rgba(138,44,36,.4); }
+.diff .baru { color: var(--green-600); font-weight: 600; }

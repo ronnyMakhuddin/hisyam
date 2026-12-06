@@ -72,6 +72,7 @@
     applyFilter(); setView('explore');
     if (S.filtered.length) map.fitBounds(L.latLngBounds(S.filtered.filter((p) => p.lng > 110 && p.lng < 114).map((p) => [p.lat, p.lng])), { padding: [40, 40], maxZoom: 10 });
     const m = location.hash.match(/^#p(\d+)/); if (m) openDetail(Number(m[1]), true);
+    const k = location.hash.match(/^#kirim(\d+)/); if (k && S.byId.has(Number(k[1]))) { F.orang = S.byId.get(Number(k[1])); setView('form'); setSheet('full'); }
   }
   function build(rows) {
     S.all = rows; S.byId = new Map(); S.kids = new Map();

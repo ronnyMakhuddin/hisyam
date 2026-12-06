@@ -245,6 +245,7 @@ function pagePerson(id) {
           <a class="btn btn-ghost btn-sm" href="#/hubungan/${p.id}">${ic('link')} Cek hubungan</a>
           ${p.lat != null ? `<a class="btn btn-ghost btn-sm" href="peta.html#p${p.id}">${ic('map')} Di peta</a>` : ''}
           <button class="btn btn-ghost btn-sm" data-usul>${ic('msg')} Usulkan koreksi</button>
+          <button class="btn btn-ghost btn-sm" data-usulanak>${ic('plus')} Usulkan anak</button>
         </div>
         ${S.admin ? `<div class="row" style="margin-top:10px;padding-top:12px;border-top:1px dashed var(--border)">
           <button class="btn btn-plum btn-sm" data-edit>${ic('edit')} Ubah</button>
@@ -257,7 +258,8 @@ function pagePerson(id) {
         ${sib.length ? `<div class="section-head section"><h2>Saudara (${sib.length})</h2></div><div class="list">${sib.map((c) => personRow(c)).join('')}</div>` : ''}
       </div>
     </div>`;
-  app.querySelector('[data-usul]').onclick = () => formUsulan(p);
+  app.querySelector('[data-usul]').onclick = () => formUsulan(p, 'koreksi');
+  app.querySelector('[data-usulanak]').onclick = () => formUsulan(p, 'tambah');
   if (S.admin) {
     app.querySelector('[data-edit]').onclick = () => formAnggota(p, null);
     app.querySelector('[data-add]').onclick = () => formAnggota(null, p);
@@ -372,22 +374,88 @@ function pageAbout() {
   if (k) k.onclick = () => { localStorage.removeItem('kodeKeluarga'); S.kode = ''; location.reload(); };
 }
 
-// ---------- usulan ----------
-function formUsulan(p) {
+// ---------- usulan (terstruktur: pengurus cukup memverifikasi) ----------
+const LABEL = { nama: 'Nama', jk: 'Jenis kelamin', tahun_lahir: 'Tahun lahir', wafat: 'Status', pasangan: 'Suami/istri', alamat: 'Alamat', telepon: 'Telepon' };
+function nilaiTeks(k, v) {
+  if (k === 'wafat') return v ? 'Wafat' : 'Masih hidup';
+  if (k === 'jk') return v === 'L' ? 'Laki-laki' : v === 'P' ? 'Perempuan' : '–';
+  if (k === 'pasangan') return (v || []).map((s) => s.nama + (s.wafat ? ' *' : '')).join(', ') || '–';
+  return v == null || v === '' ? '–' : String(v);
+}
+function fieldsHtml(d, pre) {
+  return `<label class="f"><span>Nama lengkap</span><input class="input" name="${pre}nama" value="${esc(d.nama || '')}" ${pre === 'a_' ? 'required' : ''}></label>
+    <div class="row">
+      <label class="f grow"><span>Jenis kelamin</span><select class="input" name="${pre}jk"><option value="">–</option><option value="L" ${d.jk === 'L' ? 'selected' : ''}>Laki-laki</option><option value="P" ${d.jk === 'P' ? 'selected' : ''}>Perempuan</option></select></label>
+      <label class="f grow"><span>Tahun lahir</span><input class="input" name="${pre}tahun_lahir" inputmode="numeric" value="${esc(d.tahun_lahir || '')}"></label>
+    </div>
+    <label class="check" style="margin-bottom:12px"><input type="checkbox" name="${pre}wafat" ${d.wafat ? 'checked' : ''}> Sudah wafat</label>
+    <div class="f"><span style="display:block;font-size:.82rem;font-weight:700;color:var(--text);margin-bottom:4px">Suami / istri</span><div data-pas="${pre}"></div>
+      <button type="button" class="btn btn-ghost btn-sm" data-addpas="${pre}">${ic('plus')} Tambah pasangan</button></div>
+    <label class="f"><span>Alamat</span><input class="input" name="${pre}alamat" value="${esc(d.alamat || '')}" placeholder="Desa, kecamatan, kabupaten"></label>
+    <label class="f"><span>Telepon / WA</span><input class="input" name="${pre}telepon" value="${esc(d.telepon || '')}" inputmode="tel"></label>`;
+}
+function pasEditor(root, pre, list) {
+  const box = root.querySelector(`[data-pas="${pre}"]`);
+  const draw = () => {
+    box.innerHTML = list.map((s, i) => `<div class="pasangan-row"><input class="input" data-i="${i}" value="${esc(s.nama)}" placeholder="Nama pasangan">
+      <label class="check small"><input type="checkbox" data-w="${i}" ${s.wafat ? 'checked' : ''}> wafat</label><button type="button" class="x" data-r="${i}">${ic('x')}</button></div>`).join('');
+  };
+  draw();
+  box.oninput = (e) => { if (e.target.dataset.i) list[e.target.dataset.i].nama = e.target.value; };
+  box.onchange = (e) => { if (e.target.dataset.w) list[e.target.dataset.w].wafat = e.target.checked; };
+  box.onclick = (e) => { const r = e.target.closest('[data-r]'); if (r) { list.splice(Number(r.dataset.r), 1); draw(); } };
+  root.querySelector(`[data-addpas="${pre}"]`).onclick = () => { list.push({ nama: '', wafat: false }); draw(); };
+  return list;
+}
+function ambil(f, pre, pas) {
+  const g = (k) => f.elements[pre + k];
+  return { nama: g('nama').value, jk: g('jk').value, tahun_lahir: g('tahun_lahir').value, wafat: g('wafat').checked,
+    pasangan: pas.filter((s) => s.nama.trim()), alamat: g('alamat').value, telepon: g('telepon').value };
+}
+function formUsulan(p, jenisAwal = 'koreksi') {
+  let orang = p; let jenis = jenisAwal;
   const m = modal(`<div class="sheet-head"><h2>Kirim usulan</h2><button class="x" data-close aria-label="Tutup">${ic('x')}</button></div>
-    <form id="fu">
-      ${p ? `<p class="muted" style="margin-top:0">Tentang: <b>${esc(p.nama)}</b> <span class="nik">${esc(p.nik || '0')}</span></p>` : ''}
-      <label class="f"><span>Jenis</span><select class="input" name="jenis"><option value="koreksi">Koreksi data</option><option value="tambah">Tambah anggota (kelahiran / pernikahan)</option><option value="lokasi">Lokasi / alamat</option><option value="lainnya">Lainnya</option></select></label>
-      <label class="f"><span>Isi usulan</span><textarea class="input" name="isi" required placeholder="Contoh: Nama yang benar … / Anak ke-3 dari … bernama …, lahir 2025."></textarea></label>
-      <div class="row"><label class="f grow"><span>Nama Anda</span><input class="input" name="pengirim" required></label><label class="f grow"><span>No. WA (opsional)</span><input class="input" name="kontak" inputmode="tel"></label></div>
+    <p class="muted small" style="margin-top:-4px">Isi data yang benar. Setelah diverifikasi pengurus, data di silsilah berubah otomatis.</p>
+    <div class="f"><span style="display:block;font-size:.82rem;font-weight:700;color:var(--text);margin-bottom:4px">Anggota keluarga</span><div id="uOrang"></div></div>
+    <div class="chips" id="uJenis" style="padding-top:0">
+      <button type="button" class="chip" data-j="koreksi">Koreksi data</button><button type="button" class="chip" data-j="tambah">Tambah anak</button>
+      <button type="button" class="chip" data-j="lokasi">Lokasi rumah</button><button type="button" class="chip" data-j="lainnya">Pesan lain</button></div>
+    <form id="fu"><div id="uIsi"></div>
+      <div class="row"><label class="f grow"><span>Nama Anda (pengirim)</span><input class="input" name="pengirim" required></label><label class="f grow"><span>No. WA (opsional)</span><input class="input" name="kontak" inputmode="tel"></label></div>
       <input name="situs" tabindex="-1" autocomplete="off" style="position:absolute;left:-9999px" aria-hidden="true">
-      <button class="btn btn-plum" type="submit" style="width:100%">Kirim</button>
-    </form>`);
+      <button class="btn btn-plum" type="submit" style="width:100%" id="uKirim">Kirim untuk diverifikasi</button></form>`);
+  let pasK = []; let pasA = [];
+  const drawIsi = () => {
+    m.querySelectorAll('#uJenis .chip').forEach((c) => c.classList.toggle('aktif', c.dataset.j === jenis));
+    const isi = $('#uIsi', m); const kirim = $('#uKirim', m); kirim.hidden = false;
+    if (jenis !== 'lainnya' && !orang) { isi.innerHTML = '<p class="muted small">Pilih dulu nama anggota keluarga di atas.</p>'; return; }
+    if (jenis === 'koreksi') {
+      isi.innerHTML = `<p class="small muted" style="margin:0 0 10px">Ubah isian yang salah atau kurang. Isian yang tidak diubah tetap seperti semula.</p>${fieldsHtml(orang, 'k_')}
+        <label class="f"><span>Keterangan (opsional)</span><input class="input" name="isi" placeholder="mis. sumber info / alasan koreksi"></label>`;
+      pasK = pasEditor(isi, 'k_', orang.pasangan.map((s) => ({ ...s })));
+    } else if (jenis === 'tambah') {
+      isi.innerHTML = `<p class="small muted" style="margin:0 0 10px">Anak baru dari <b>${esc(orang.nama)}</b>. Nomor urut (NIK) diberikan otomatis setelah anak terakhir.</p>${fieldsHtml({}, 'a_')}
+        <label class="f"><span>Keterangan (opsional)</span><input class="input" name="isi"></label>`;
+      pasA = pasEditor(isi, 'a_', []);
+    } else if (jenis === 'lokasi') {
+      isi.innerHTML = `<div class="card" style="box-shadow:none;margin-bottom:12px"><p style="margin:0 0 10px">Lokasi rumah ditentukan langsung di peta (GPS atau geser pin), lalu dikirim untuk diverifikasi.</p>
+        <a class="btn btn-gold" href="peta.html#kirim${orang.id}">${ic('map')} Buka peta untuk ${esc(orang.nama)}</a></div>`;
+      kirim.hidden = true;
+    } else {
+      isi.innerHTML = `<label class="f"><span>Pesan</span><textarea class="input" name="isi" required placeholder="Pesan untuk pengurus"></textarea></label>`;
+    }
+  };
+  picker($('#uOrang', m), orang, (x) => { orang = x; drawIsi(); });
+  m.querySelectorAll('#uJenis .chip').forEach((c) => (c.onclick = () => { jenis = c.dataset.j; drawIsi(); }));
+  drawIsi();
   $('#fu', m).onsubmit = async (e) => {
     e.preventDefault();
-    const f = Object.fromEntries(new FormData(e.target));
-    const btn = e.target.querySelector('button[type=submit]'); btn.disabled = true;
-    const r = await api('/api/usulan', { method: 'POST', body: JSON.stringify({ ...f, anggota_id: p?.id }) });
+    const f = e.target;
+    const kirim = { jenis, pengirim: f.pengirim.value, kontak: f.kontak.value, situs: f.situs.value, isi: f.isi ? f.isi.value : '', anggota_id: orang?.id };
+    if (jenis === 'koreksi') kirim.ubah = ambil(f, 'k_', pasK);
+    if (jenis === 'tambah') kirim.anak = ambil(f, 'a_', pasA);
+    const btn = $('#uKirim', m); btn.disabled = true;
+    const r = await api('/api/usulan', { method: 'POST', body: JSON.stringify(kirim) });
     btn.disabled = false;
     if (!r.ok) return toast(r.pesan || 'Gagal mengirim.');
     closeModal(); toast(r.pesan);
@@ -456,6 +524,32 @@ function formAnggota(p, parent) {
   };
 }
 
+function usulanCard(u) {
+  const d = u.data || {}; const baru = u.status === 'baru';
+  const tg = { baru: '', disetujui: 'g', selesai: 'g', ditolak: 'w' }[u.status] ?? 'w';
+  const target = u.anggota_id ? S.byId.get(u.anggota_id) : null;
+  const nm = target ? `<a href="#/p/${u.anggota_id}">${esc(target.nama)}</a> <span class="nik">${esc(target.nik || '0')}</span>` : esc(u.anggota_nama || '');
+  let isi = '';
+  if (u.jenis === 'koreksi' && d.ubah) {
+    isi = `<p class="small" style="margin:0 0 6px">Koreksi data ${nm}</p><table class="diff"><tr><th></th><th>Sekarang</th><th>Usulan</th></tr>${Object.keys(d.ubah).map((k) => `<tr><td>${LABEL[k] || k}</td><td class="lama">${esc(nilaiTeks(k, d.lama?.[k]))}</td><td class="baru">${esc(nilaiTeks(k, d.ubah[k]))}</td></tr>`).join('')}</table>`;
+  } else if (u.jenis === 'tambah' && d.anak) {
+    const a = d.anak;
+    isi = `<p class="small" style="margin:0 0 6px">Tambah anak dari ${nm}</p><table class="diff">${Object.keys(LABEL).filter((k) => k === 'wafat' ? a.wafat : a[k] != null && a[k] !== '' && !(Array.isArray(a[k]) && !a[k].length)).map((k) => `<tr><td>${LABEL[k]}</td><td class="baru" colspan="2">${esc(nilaiTeks(k, a[k]))}</td></tr>`).join('')}</table>`;
+  } else if (u.jenis === 'lokasi' && u.lat != null) {
+    isi = `<p class="small" style="margin:0 0 6px">Lokasi rumah ${nm}: <a href="https://www.google.com/maps?q=${u.lat},${u.lng}" target="_blank" rel="noopener">${Number(u.lat).toFixed(5)}, ${Number(u.lng).toFixed(5)} ${ic('pin')}</a></p>`;
+  }
+  const pesan = u.isi && u.isi !== '-' && !(u.jenis === 'lokasi' && /^Lokasi rumah/.test(u.isi)) ? `<p style="margin:6px 0 0;white-space:pre-wrap" class="small">${u.jenis === 'lainnya' ? '' : '<b>Keterangan:</b> '}${esc(u.isi)}</p>` : '';
+  const terstruktur = !!isi;
+  return `<div class="card" style="padding:14px">
+    <div class="row" style="justify-content:space-between"><b>${esc(u.pengirim)}${u.kontak ? ` · <a href="https://wa.me/${esc(String(u.kontak).replace(/\D/g, '').replace(/^0/, '62'))}" target="_blank" rel="noopener">${esc(u.kontak)}</a>` : ''}</b><span class="tag ${tg}">${esc(u.status)}</span></div>
+    <p class="small muted" style="margin:2px 0 8px">${new Date(u.dibuat).toLocaleString('id-ID')}${u.jenis === 'lainnya' && target ? ` · tentang ${nm}` : ''}</p>
+    ${isi}${pesan}
+    ${baru ? `<div class="row" style="margin-top:12px">${terstruktur
+      ? `<button class="btn btn-plum btn-sm" data-putus="setujui" data-id="${u.id}">✓ Setujui &amp; terapkan</button><button class="btn btn-ghost btn-sm" data-putus="tolak" data-id="${u.id}">Tolak</button>`
+      : `<button class="btn btn-gold btn-sm" data-st="selesai" data-id="${u.id}">Tandai selesai</button><button class="btn btn-ghost btn-sm" data-putus="tolak" data-id="${u.id}">Tolak</button>`}</div>` : ''}
+  </div>`;
+}
+
 async function pageAdmin() {
   if (!S.admin) {
     app.innerHTML = `<div class="card gate"><h1>Masuk Pengurus</h1><p class="muted">Untuk mengubah data silsilah dan meninjau usulan keluarga.</p>
@@ -473,19 +567,19 @@ async function pageAdmin() {
   if (!r.ok) { if (r.status === 401) { sessionStorage.removeItem('adminKey'); S.admin = ''; return pageAdmin(); } app.innerHTML = `<div class="empty">${esc(r.pesan)}</div>`; return; }
   const baru = r.usulan.filter((u) => u.status === 'baru').length;
   app.innerHTML = `<div class="section-head"><h1>Pengurus</h1><button class="btn btn-ghost btn-sm" id="out">Keluar</button></div>
-    <div class="card"><p style="margin:0">Untuk mengubah data: buka profil anggota (lewat <a href="#/cari">Cari</a> atau <a href="#/pohon">Pohon</a>), lalu pakai tombol <b>Ubah</b>, <b>Tambah anak</b>, atau <b>Hapus</b>. NIK dihitung otomatis dari urutan anak.</p></div>
+    <div class="card"><p style="margin:0">Usulan dari keluarga cukup <b>diverifikasi</b>: tekan <b>Setujui &amp; terapkan</b> dan data di silsilah berubah otomatis, atau <b>Tolak</b>. Tidak perlu mengetik ulang.</p></div>
     <div class="section-head section"><h2>Usulan keluarga ${baru ? `<span class="badge-n">${baru}</span>` : ''}</h2></div>
-    <div class="list">${r.usulan.map((u) => `<div class="card" style="padding:14px">
-      <div class="row" style="justify-content:space-between"><b>${esc(u.pengirim)}${u.kontak ? ` · <a href="https://wa.me/${esc(String(u.kontak).replace(/\D/g, '').replace(/^0/, '62'))}" target="_blank" rel="noopener">${esc(u.kontak)}</a>` : ''}</b>
-        <span class="tag ${u.status === 'baru' ? '' : 'w'}">${esc(u.status)}</span></div>
-      <p class="small muted" style="margin:2px 0 8px">${new Date(u.dibuat).toLocaleString('id-ID')} · ${esc(u.jenis)}${u.anggota_id ? ` · tentang <a href="#/p/${u.anggota_id}">${esc(u.anggota_nama || '#' + u.anggota_id)}</a>` : ''}</p>
-      <p style="margin:0 0 10px;white-space:pre-wrap">${esc(u.isi)}</p>
-      <div class="row">${u.lat != null ? `<a class="btn btn-ghost btn-sm" href="https://www.google.com/maps?q=${u.lat},${u.lng}" target="_blank" rel="noopener">${ic('pin')} Lihat titik</a>${u.status === 'baru' ? `<button class="btn btn-plum btn-sm" data-terapkan="${u.id}">Terapkan lokasi</button>` : ''}` : ''}${u.status !== 'selesai' ? `<button class="btn btn-gold btn-sm" data-st="selesai" data-id="${u.id}">Tandai selesai</button>` : ''}${u.status === 'baru' ? `<button class="btn btn-ghost btn-sm" data-st="ditolak" data-id="${u.id}">Tolak</button>` : `<button class="btn btn-ghost btn-sm" data-st="baru" data-id="${u.id}">Buka lagi</button>`}</div>
-    </div>`).join('') || '<div class="empty card">Belum ada usulan.</div>'}</div>`;
+    <div class="chips" id="fStat" style="padding-top:0">${['baru', 'disetujui', 'ditolak', 'semua'].map((x) => `<button class="chip ${x === (S.fStat || 'baru') ? 'aktif' : ''}" data-fs="${x}">${x[0].toUpperCase() + x.slice(1)}</button>`).join('')}</div>
+    <div class="list">${r.usulan.filter((u) => (S.fStat || 'baru') === 'semua' || u.status === (S.fStat || 'baru') || ((S.fStat || 'baru') === 'disetujui' && u.status === 'selesai')).map(usulanCard).join('') || '<div class="empty card">Tidak ada usulan.</div>'}</div>`;
   $('#out').onclick = () => { sessionStorage.removeItem('adminKey'); S.admin = ''; renderNav(); pageAdmin(); };
-  app.querySelectorAll('[data-terapkan]').forEach((b) => (b.onclick = async () => {
-    const x = await api('/api/admin', { method: 'POST', body: JSON.stringify({ aksi: 'terapkan_lokasi', id: Number(b.dataset.terapkan) }) });
-    if (!x.ok) return toast(x.pesan); toast('Lokasi diperbarui.'); await load(); pageAdmin();
+  app.querySelectorAll('[data-fs]').forEach((b) => (b.onclick = () => { S.fStat = b.dataset.fs; pageAdmin(); }));
+  app.querySelectorAll('[data-putus]').forEach((b) => (b.onclick = async () => {
+    const aksi = b.dataset.putus;
+    if (aksi === 'tolak' && !confirm('Tolak usulan ini?')) return;
+    b.disabled = true;
+    const x = await api('/api/admin', { method: 'POST', body: JSON.stringify({ aksi, id: Number(b.dataset.id) }) });
+    if (!x.ok) { b.disabled = false; return toast(x.pesan); }
+    toast(aksi === 'setujui' ? 'Disetujui dan sudah diterapkan ke silsilah.' : 'Usulan ditolak.'); await load(); pageAdmin();
   }));
   app.querySelectorAll('[data-st]').forEach((b) => (b.onclick = async () => {
     const x = await api('/api/admin', { method: 'POST', body: JSON.stringify({ aksi: 'status_usulan', id: Number(b.dataset.id), status: b.dataset.st }) });

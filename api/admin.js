@@ -1,5 +1,5 @@
 // POST /api/admin — aksi pengurus (header x-admin = ADMIN_PASSWORD).
-import { db, send, fail, wrap, body, teks, tahun, pasangan, isAdmin, koordinat } from './_lib.js';
+import { db, send, fail, wrap, body, teks, tahun, pasangan, isAdmin, koordinat, rapikan } from './_lib.js';
 
 export default wrap(async (req, res) => {
   if (req.method !== 'POST') return fail(res, 405, 'Metode tidak didukung.');
@@ -66,17 +66,44 @@ export default wrap(async (req, res) => {
 
     case 'status_usulan': {
       const st = ['baru', 'selesai', 'ditolak'].includes(b.status) ? b.status : 'selesai';
+      // Hanya untuk pesan teks ('lainnya'); usulan data diputus lewat 'setujui' / 'tolak'.
       await sql`UPDATE usulan SET status=${st} WHERE id=${Number(b.id)}`;
       return send(res, 200, { ok: true });
     }
 
+    case 'setujui':
     case 'terapkan_lokasi': {
-      const [u] = await sql`SELECT anggota_id, lat, lng FROM usulan WHERE id=${Number(b.id)}`;
-      if (!u || !u.anggota_id || u.lat == null) return fail(res, 400, 'Usulan ini tidak berisi lokasi.');
-      await sql`UPDATE anggota SET lat=${u.lat}, lng=${u.lng}, lokasi_perkiraan=FALSE, diubah=now() WHERE id=${u.anggota_id}`;
-      await sql`UPDATE usulan SET status='selesai' WHERE id=${Number(b.id)}`;
+      // Pengurus hanya memverifikasi: isi usulan diterapkan apa adanya.
+      const [u] = await sql`SELECT * FROM usulan WHERE id=${Number(b.id)}`;
+      if (!u) return fail(res, 404, 'Usulan tidak ditemukan.');
+      if (u.status !== 'baru') return fail(res, 400, 'Usulan ini sudah diputuskan.');
+      const d = u.data || {};
+      if (u.jenis === 'koreksi' && d.ubah) {
+        const [cur] = await sql`SELECT nama, jk, tahun_lahir, wafat, pasangan, alamat, telepon FROM anggota WHERE id=${u.anggota_id}`;
+        if (!cur) return fail(res, 400, 'Anggota yang dikoreksi sudah tidak ada.');
+        const v = rapikan({ ...cur, ...d.ubah });
+        await sql`UPDATE anggota SET nama=${v.nama}, jk=${v.jk}, tahun_lahir=${v.tahun_lahir}, wafat=${v.wafat},
+                  pasangan=${JSON.stringify(v.pasangan)}::jsonb, alamat=${v.alamat}, telepon=${v.telepon}, diubah=now()
+                  WHERE id=${u.anggota_id}`;
+      } else if (u.jenis === 'tambah' && d.anak) {
+        const [p] = await sql`SELECT id FROM anggota WHERE id=${u.anggota_id}`;
+        if (!p) return fail(res, 400, 'Orang tua pada usulan ini sudah tidak ada.');
+        const v = rapikan(d.anak);
+        await sql`INSERT INTO anggota (parent_id, urut, nama, jk, tahun_lahir, wafat, pasangan, alamat, telepon)
+                  VALUES (${u.anggota_id}, (SELECT COALESCE(max(urut), 0) + 1 FROM anggota WHERE parent_id=${u.anggota_id}),
+                          ${v.nama}, ${v.jk}, ${v.tahun_lahir}, ${v.wafat}, ${JSON.stringify(v.pasangan)}::jsonb, ${v.alamat}, ${v.telepon})`;
+      } else if (u.jenis === 'lokasi' && u.lat != null && u.anggota_id) {
+        await sql`UPDATE anggota SET lat=${u.lat}, lng=${u.lng}, lokasi_perkiraan=FALSE, diubah=now() WHERE id=${u.anggota_id}`;
+      } else {
+        return fail(res, 400, 'Usulan ini hanya berupa pesan. Tandai selesai setelah ditindaklanjuti.');
+      }
+      await sql`UPDATE usulan SET status='disetujui', diputus=now() WHERE id=${u.id}`;
       return send(res, 200, { ok: true });
     }
+
+    case 'tolak':
+      await sql`UPDATE usulan SET status='ditolak', diputus=now() WHERE id=${Number(b.id)} AND status='baru'`;
+      return send(res, 200, { ok: true });
 
     default:
       return fail(res, 400, 'Aksi tidak dikenal.');

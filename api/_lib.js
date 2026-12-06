@@ -55,6 +55,21 @@ export function pasangan(v) {
   return arr.map(p => ({ nama: teks(p?.nama, 150), wafat: !!p?.wafat })).filter(p => p.nama).slice(0, 6);
 }
 
+// Kolom anggota yang boleh diusulkan keluarga / diubah lewat usulan.
+export const KOLOM_USUL = ['nama', 'jk', 'tahun_lahir', 'wafat', 'pasangan', 'alamat', 'telepon'];
+export function rapikan(a = {}) {
+  return {
+    nama: teks(a.nama, 150),
+    jk: a.jk === 'L' || a.jk === 'P' ? a.jk : null,
+    tahun_lahir: tahun(a.tahun_lahir),
+    wafat: !!a.wafat,
+    pasangan: pasangan(a.pasangan),
+    alamat: teks(a.alamat, 300),
+    telepon: teks(a.telepon, 80),
+  };
+}
+export const samaNilai = (x, y) => JSON.stringify(x ?? null) === JSON.stringify(y ?? null);
+
 function samaAman(a, b) {
   const x = Buffer.from(String(a)); const y = Buffer.from(String(b));
   return x.length === y.length && timingSafeEqual(x, y);

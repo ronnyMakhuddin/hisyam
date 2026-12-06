@@ -27,9 +27,11 @@ CREATE TABLE IF NOT EXISTS usulan (
   pengirim    TEXT NOT NULL,
   kontak      TEXT,
   isi         TEXT NOT NULL,
-  status      TEXT NOT NULL DEFAULT 'baru',        -- baru | selesai | ditolak
+  status      TEXT NOT NULL DEFAULT 'baru',        -- baru | disetujui | ditolak | selesai (pesan)
   lat         DOUBLE PRECISION,                    -- usulan lokasi (jenis 'lokasi')
   lng         DOUBLE PRECISION,
+  data        JSONB,                               -- isi usulan terstruktur: {ubah, lama} | {anak} | {lat, lng}
+  diputus     TIMESTAMPTZ,                         -- waktu disetujui / ditolak
   dibuat      TIMESTAMPTZ NOT NULL DEFAULT now()
 );
 
