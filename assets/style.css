@@ -286,3 +286,26 @@ html, body { max-width: 100%; overflow-x: clip; }
 .logo-hero { display: flex; justify-content: center; margin: 4px 0 18px; }
 .logo-hero img { width: min(260px, 70%); height: auto; }
 .gate-logo { display: block; width: 150px; height: auto; margin: 0 auto 8px; }
+
+/* ---------- bacaan ---------- */
+.mapcard-ico.gold { background: var(--gold-100); color: #8A6400; }
+.baca-top { display: flex; align-items: flex-start; justify-content: space-between; gap: 12px; margin-bottom: 12px; }
+.baca-ukuran { display: flex; flex: none; border: 1px solid var(--border); border-radius: 999px; overflow: hidden; background: #fff; }
+.baca-ukuran button { border: 0; background: none; padding: 7px 12px; font-weight: 700; color: var(--plum-800); cursor: pointer; font-size: .9rem; }
+.baca-ukuran button + button { border-left: 1px solid var(--border); }
+.baca-toc { padding: 12px 16px; margin-bottom: 12px; }
+.baca-toc summary { font-weight: 700; cursor: pointer; color: var(--plum-800); }
+.baca-toc ol { margin: 10px 0 0; padding-left: 22px; display: grid; gap: 6px; }
+.baca-toc a { font-size: .9rem; }
+.baca { display: flex; flex-direction: column; gap: 14px; }
+.baca-bag { padding: 18px 18px 8px; scroll-margin-top: 70px; }
+.baca-bag h2 { font-size: 1.1rem; color: var(--plum-800); margin: 0 0 6px; padding-bottom: 8px; border-bottom: 2px solid var(--gold-100); }
+.baca-h3 { font-size: .95rem; color: var(--green-600); margin: 16px 0 4px; }
+.baca-ket { font-size: .88rem; color: var(--muted); margin: 4px 0 8px; }
+.baca-li { margin: 6px 0 10px; padding-left: 20px; font-size: .92rem; color: var(--body); display: grid; gap: 4px; }
+.baca .ar { font-family: 'Amiri', 'Traditional Arabic', serif; font-size: calc(1.45rem * var(--uk, 1)); line-height: 2.15; color: var(--text); margin: 4px 0 12px; text-align: right; word-spacing: .06em; }
+.baca .ar + .ar { border-top: 1px dashed var(--border); padding-top: 10px; }
+.kali { display: inline-block; font-family: 'Plus Jakarta Sans', sans-serif; font-size: .72rem; font-weight: 700; line-height: 1; padding: 4px 8px; margin: 0 6px; border-radius: 999px;
+  background: var(--gold-100); color: #7A5A00; vertical-align: middle; direction: ltr; unicode-bidi: isolate; }
+.baca-ket .kali, .baca-li .kali { font-size: .7rem; }
+.baca-edit { min-height: 60vh; font-family: 'Amiri', ui-monospace, monospace; font-size: 1rem; line-height: 1.7; }

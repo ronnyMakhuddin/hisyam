@@ -49,3 +49,6 @@ Skema ada di `db/schema.sql`. **Data keluarga tidak disimpan di repo ini** (repo
 npm install
 node test/devserver.mjs            # http://localhost:3000 dengan data contoh (kata sandi pengurus: pengurus)
 ```
+
+
+**Bacaan (wirid, aurod, sholawat).** Halaman `#/bacaan` menampilkan Faydhur Robbi, Kumpulan Aurod Bani KH. Hisyam, dan Sholawat yang ditulis ulang. Teksnya disimpan di tabel `bacaan` di Neon (bukan di repo). Pengurus bisa memperbaiki salah ketik lewat tombol **Ubah teks** di halaman bacaan. Format isi: `# Judul bagian`, `## Sub judul`, `> keterangan`, `- butir`, selain itu baris Arab; `×٣` menjadi lencana jumlah bacaan.

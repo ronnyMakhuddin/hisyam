@@ -51,3 +51,14 @@ CREATE TABLE IF NOT EXISTS info (
   nilai   JSONB NOT NULL,
   diubah  TIMESTAMPTZ NOT NULL DEFAULT now()
 );
+
+-- Bacaan (wirid, aurad, sholawat) yang ditulis ulang dari buku keluarga. Format isi: baris teks sederhana
+--   "# Judul bagian", "## Sub judul", "> keterangan", "- butir (latin)", selain itu baris Arab; "×٣" = jumlah bacaan.
+CREATE TABLE IF NOT EXISTS bacaan (
+  slug    TEXT PRIMARY KEY,
+  judul   TEXT NOT NULL,
+  sub     TEXT,
+  urut    INTEGER NOT NULL DEFAULT 0,
+  isi     TEXT NOT NULL,
+  diubah  TIMESTAMPTZ NOT NULL DEFAULT now()
+);

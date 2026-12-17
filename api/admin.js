@@ -128,6 +128,15 @@ export default wrap(async (req, res) => {
       await sql`DELETE FROM foto WHERE anggota_id=${Number(b.id)}`;
       return send(res, 200, { ok: true });
 
+    case 'simpan_bacaan': {
+      const slug = String(b.slug || '').slice(0, 60);
+      const isi = String(b.isi ?? '').replace(/\r/g, '').slice(0, 200000);
+      if (!isi.trim()) return fail(res, 400, 'Isi bacaan tidak boleh kosong.');
+      const [row] = await sql`UPDATE bacaan SET isi=${isi}, judul=COALESCE(${teks(b.judul, 120)}, judul), diubah=now() WHERE slug=${slug} RETURNING slug`;
+      if (!row) return fail(res, 404, 'Bacaan tidak ditemukan.');
+      return send(res, 200, { ok: true });
+    }
+
     case 'tolak':
       await sql`UPDATE usulan SET status='ditolak', diputus=now() WHERE id=${Number(b.id)} AND status='baru'`;
       return send(res, 200, { ok: true });

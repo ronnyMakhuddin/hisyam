@@ -14,6 +14,7 @@ const P = {
   x: '<path d="M18 6 6 18M6 6l12 12"/>',
   edit: '<path d="M12 20h9"/><path d="M16.5 3.5a2.1 2.1 0 0 1 3 3L7 19l-4 1 1-4z"/>',
   plus: '<path d="M12 5v14M5 12h14"/>',
+  baca: '<path d="M2 4h6a4 4 0 0 1 4 4v13a3 3 0 0 0-3-3H2z"/><path d="M22 4h-6a4 4 0 0 0-4 4v13a3 3 0 0 1 3-3h7z"/>',
   cam: '<path d="M23 19a2 2 0 0 1-2 2H3a2 2 0 0 1-2-2V8a2 2 0 0 1 2-2h4l2-3h6l2 3h4a2 2 0 0 1 2 2z"/><circle cx="12" cy="13" r="4"/>',
   msg: '<path d="M21 15a2 2 0 0 1-2 2H7l-4 4V5a2 2 0 0 1 2-2h14a2 2 0 0 1 2 2z"/>',
   pin: '<path d="M12 22s7-6.2 7-12a7 7 0 1 0-14 0c0 5.8 7 12 7 12z"/><circle cx="12" cy="10" r="2.5"/>',
@@ -82,8 +83,8 @@ function personRow(p, sub) {
 }
 
 // ---------- navigasi ----------
-const NAV = [['#/', 'Beranda', 'home'], ['#/pohon', 'Pohon', 'tree'], ['peta.html', 'Peta', 'map'], ['#/cari', 'Cari', 'search'], ['#/hubungan', 'Hubungan', 'link'], ['#/tentang', 'Tentang', 'book']];
-const NAV_HP = ['#/', '#/pohon', 'peta.html', '#/cari', '#/tentang'];
+const NAV = [['#/', 'Beranda', 'home'], ['#/pohon', 'Pohon', 'tree'], ['peta.html', 'Peta', 'map'], ['#/cari', 'Cari', 'search'], ['#/hubungan', 'Hubungan', 'link'], ['#/bacaan', 'Bacaan', 'baca'], ['#/tentang', 'Tentang', 'book']];
+const NAV_HP = ['#/', '#/pohon', 'peta.html', '#/bacaan', '#/cari'];
 function renderNav() {
   const h = location.hash || '#/';
   const aktif = (href) => (href === '#/' ? h === '#/' || h === '' : href.startsWith('#') && h.startsWith(href));
@@ -135,6 +136,8 @@ function pageHome() {
     </section>
     <section class="section map-cta">
       <a class="card mapcard" href="peta.html"><span class="mapcard-ico">${ic('map')}</span><span><b>Peta Sebaran Bani</b><small>Lihat di mana saja keluarga besar tinggal, per bani dan per kabupaten/kota.</small></span>${ic('chev')}</a>
+      <a class="card mapcard" href="#/bacaan"><span class="mapcard-ico gold">${ic('baca')}</span><span><b>Wirid, Aurod &amp; Sholawat</b><small>Faydhur Robbi, Kumpulan Aurod Bani KH. Hisyam, dan Sholawat, ditulis ulang agar mudah dibaca di HP.</small></span>${ic('chev')}</a>
+      <a class="card mapcard" href="#/tentang"><span class="mapcard-ico">${ic('book')}</span><span><b>Tentang KH. Hisyam</b><small>Riwayat singkat, lokasi penting, dan pengurus.</small></span>${ic('chev')}</a>
       <a class="card mapcard" href="#/hubungan"><span class="mapcard-ico g">${ic('link')}</span><span><b>Cek Hubungan Kekerabatan</b><small>Pilih dua nama untuk tahu hubungan dan leluhur bersamanya.</small></span>${ic('chev')}</a>
     </section>
     <section class="section card">
@@ -345,6 +348,74 @@ function pageRelation(id) {
   picker($('#pa'), A, (p) => { A = p; show(); });
   picker($('#pb'), B, (p) => { B = p; show(); });
   show();
+}
+
+// ---------- halaman: bacaan (wirid, aurod, sholawat) ----------
+const BACA = { list: null, isi: new Map(), ukuran: Number(localStorage.getItem('ukuranArab')) || 1 };
+const angkaAr = /×\s?([٠-٩0-9]+)/g;
+function arabHtml(t) {
+  return esc(t).replace(angkaAr, (_, n) => `<span class="kali">${n}×</span>`);
+}
+// Ubah teks bacaan (format baris sederhana) menjadi HTML + daftar isi.
+function renderBacaan(isi) {
+  const toc = []; let html = ''; let li = [];
+  const tutupLi = () => { if (li.length) { html += `<ul class="baca-li">${li.join('')}</ul>`; li = []; } };
+  const arab = (t) => /[\u0600-\u06FF]/.test(t) && !/[A-Za-z]{3,}/.test(t.replace(/«[^»]*»/g, ''));
+  for (const raw of isi.split('\n')) {
+    const l = raw.trim();
+    if (!l) { tutupLi(); continue; }
+    if (l.startsWith('- ')) { li.push(`<li>${arabHtml(l.slice(2))}</li>`); continue; }
+    tutupLi();
+    if (l.startsWith('## ')) { html += `<h3 class="baca-h3" dir="auto">${esc(l.slice(3))}</h3>`; continue; }
+    if (l.startsWith('# ')) {
+      const id = `b${toc.length + 1}`; toc.push({ id, t: l.slice(2) });
+      html += `${toc.length > 1 ? '</section>' : ''}<section class="baca-bag card" id="${id}"><h2 dir="auto">${esc(l.slice(2))}</h2>`; continue;
+    }
+    if (l.startsWith('> ')) { html += `<p class="baca-ket" dir="auto">${arabHtml(l.slice(2))}</p>`; continue; }
+    html += arab(l) ? `<p class="ar" dir="rtl" lang="ar">${arabHtml(l)}</p>` : `<p class="baca-ket" dir="auto">${arabHtml(l)}</p>`;
+  }
+  tutupLi();
+  if (toc.length) html += '</section>';
+  return { html, toc };
+}
+async function pageBacaanList() {
+  app.innerHTML = '<div class="loading"><div class="spin"></div></div>';
+  if (!BACA.list) { const r = await api('/api/bacaan'); if (!r.ok) { app.innerHTML = `<div class="empty">${esc(r.pesan || 'Gagal memuat.')}</div>`; return; } BACA.list = r.bacaan; }
+  app.innerHTML = `<div class="section-head"><h1>Wirid, Aurod &amp; Sholawat</h1></div>
+    <p class="muted" style="margin-top:-6px">Bacaan amalan keluarga besar Bani KH. Hisyam, ditulis ulang dari buku aslinya.</p>
+    <div class="list">${BACA.list.map((b) => `<a class="card mapcard" href="#/bacaan/${esc(b.slug)}"><span class="mapcard-ico gold">${ic('baca')}</span><span><b>${esc(b.judul)}</b><small>${esc(b.sub || '')}</small></span>${ic('chev')}</a>`).join('') || '<div class="empty card">Belum ada bacaan.</div>'}</div>
+    <p class="small muted" style="margin-top:14px">Teks ditulis ulang dari berkas PDF. Bila menemukan salah ketik atau harakat, sampaikan ke pengurus.</p>`;
+}
+async function pageBaca(slug) {
+  app.innerHTML = '<div class="loading"><div class="spin"></div></div>';
+  let b = BACA.isi.get(slug);
+  if (!b) { const r = await api(`/api/bacaan?slug=${encodeURIComponent(slug)}`); if (!r.ok) { app.innerHTML = `<div class="empty">${esc(r.pesan || 'Gagal memuat.')}</div>`; return; } b = r.bacaan; BACA.isi.set(slug, b); }
+  const { html, toc } = renderBacaan(b.isi);
+  app.innerHTML = `<div class="crumbs"><a href="#/bacaan">Bacaan</a><span class="sep">›</span><b>${esc(b.judul)}</b></div>
+    <div class="baca-top"><div><h1 style="margin:0">${esc(b.judul)}</h1>${b.sub ? `<p class="muted small" style="margin:2px 0 0">${esc(b.sub)}</p>` : ''}</div>
+      <div class="baca-ukuran" role="group" aria-label="Ukuran huruf Arab"><button data-uk="-1" aria-label="Perkecil">A−</button><button data-uk="1" aria-label="Perbesar">A+</button></div></div>
+    ${toc.length > 2 ? `<details class="card baca-toc"><summary>Daftar isi (${toc.length} bagian)</summary><ol>${toc.map((x) => `<li><a href="#${x.id}" data-ke="${x.id}" dir="auto">${esc(x.t)}</a></li>`).join('')}</ol></details>` : ''}
+    ${S.admin ? `<div class="row" style="margin:0 0 12px"><button class="btn btn-plum btn-sm" data-ubahbaca>${ic('edit')} Ubah teks</button></div>` : ''}
+    <div class="baca" style="--uk:${BACA.ukuran}">${html}</div>`;
+  app.querySelectorAll('[data-uk]').forEach((x) => (x.onclick = () => {
+    BACA.ukuran = Math.min(1.8, Math.max(0.8, Math.round((BACA.ukuran + Number(x.dataset.uk) * 0.1) * 10) / 10));
+    localStorage.setItem('ukuranArab', BACA.ukuran); app.querySelector('.baca').style.setProperty('--uk', BACA.ukuran);
+  }));
+  app.querySelectorAll('[data-ke]').forEach((x) => (x.onclick = (e) => { e.preventDefault(); document.getElementById(x.dataset.ke)?.scrollIntoView({ behavior: 'smooth', block: 'start' }); }));
+  const ub = app.querySelector('[data-ubahbaca]');
+  if (ub) ub.onclick = () => formBacaan(b);
+}
+function formBacaan(b) {
+  const m = modal(`<div class="sheet-head"><h2>Ubah ${esc(b.judul)}</h2><button class="x" data-close aria-label="Tutup">${ic('x')}</button></div>
+    <p class="small muted" style="margin-top:-4px">Format: <code># Judul bagian</code>, <code>## Sub judul</code>, <code>&gt; keterangan</code>, <code>- butir</code>, selain itu baris Arab. Tulis <code>×٣</code> untuk jumlah bacaan.</p>
+    <form id="fb"><textarea class="input baca-edit" name="isi" dir="auto" spellcheck="false">${esc(b.isi)}</textarea>
+      <button class="btn btn-plum" type="submit" style="width:100%;margin-top:10px">Simpan</button></form>`);
+  $('#fb', m).onsubmit = async (e) => {
+    e.preventDefault();
+    const r = await api('/api/admin', { method: 'POST', body: JSON.stringify({ aksi: 'simpan_bacaan', slug: b.slug, isi: e.target.isi.value }) });
+    if (!r.ok) return toast(r.pesan || 'Gagal menyimpan.');
+    BACA.isi.delete(b.slug); closeModal(); toast('Bacaan tersimpan.'); pageBaca(b.slug);
+  };
 }
 
 // ---------- halaman: tentang ----------
@@ -718,6 +789,7 @@ function route() {
   if (a === 'p') return pagePerson(Number(b));
   if (a === 'hubungan') return pageRelation(b ? Number(b) : null);
   if (a === 'tentang') return pageAbout();
+  if (a === 'bacaan') return b ? pageBaca(decodeURIComponent(b)) : pageBacaanList();
   if (a === 'admin') return pageAdmin();
   pageHome();
 }
