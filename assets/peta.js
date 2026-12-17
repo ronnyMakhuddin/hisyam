@@ -325,7 +325,7 @@
 
   function gate(salah) {
     const g = document.createElement('div'); g.className = 'gate';
-    g.innerHTML = `<form><div style="font-family:'Great Vibes',cursive;font-size:30px">Peta Sebaran</div><h2 style="font-family:Oswald,sans-serif;color:var(--gold);text-transform:uppercase;margin:4px 0 8px">Bani KH. Hisyam</h2>
+    g.innerHTML = `<form><img src="assets/logo.png" alt="" style="display:block;width:140px;margin:0 auto 12px;background:#FBF7EF;border-radius:18px;padding:12px"><div style="font-family:'Great Vibes',cursive;font-size:30px">Peta Sebaran</div><h2 style="font-family:Oswald,sans-serif;color:var(--gold);text-transform:uppercase;margin:4px 0 8px">Bani KH. Hisyam</h2>
       <p style="opacity:.85;margin:0">${salah ? 'Kode keluarga salah. Coba lagi.' : 'Masukkan kode keluarga dari pengurus.'}</p><input name="k" placeholder="Kode keluarga" required autocomplete="off"><button class="btn-primary">Masuk</button></form>`;
     document.body.appendChild(g);
     g.querySelector('form').onsubmit = (e) => { e.preventDefault(); S.kode = e.target.k.value.trim(); localStorage.setItem('kodeKeluarga', S.kode); g.remove(); load(); };

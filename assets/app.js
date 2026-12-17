@@ -350,7 +350,8 @@ function pageRelation(id) {
 // ---------- halaman: tentang ----------
 function pageAbout() {
   const lok = S.info.lokasi || []; const peng = S.info.pengurus;
-  app.innerHTML = `<h1>Tentang KH. Hisyam bin H. Basri</h1>
+  app.innerHTML = `<div class="logo-hero"><img src="assets/logo.png" alt="Majelis Al-Ikhlash, Dzurriyah KH. Hisyam bin H. Basri"></div>
+  <h1>Tentang KH. Hisyam bin H. Basri</h1>
   <div class="grid2">
     <div class="card prose">
       <p>KH. Hisyam lahir tahun 1898 di Desa Ngebrak, Gampengrejo, Kediri, anak ke-3 dari 13 bersaudara dari pasangan KH. Basri dan Hj. Kiswarin.
@@ -696,7 +697,7 @@ async function pageAdmin() {
 
 // ---------- gerbang kode keluarga ----------
 function gate(pesan) {
-  app.innerHTML = `<div class="card gate"><div style="font-family:var(--script);font-size:2rem;color:var(--plum-800)">Silsilah</div>
+  app.innerHTML = `<div class="card gate"><img class="gate-logo" src="assets/logo.png" alt=""><div style="font-family:var(--script);font-size:2rem;color:var(--plum-800)">Silsilah</div>
     <h1>Bani KH. Hisyam bin H. Basri</h1><p class="muted">${esc(pesan || 'Data keluarga hanya untuk anggota keluarga. Masukkan kode keluarga dari pengurus.')}</p>
     <form id="fk"><input class="input" name="kode" placeholder="Kode keluarga" required autocomplete="off"><button class="btn btn-plum" style="width:100%;margin-top:10px">Masuk</button></form></div>`;
   $('#fk').onsubmit = async (e) => {

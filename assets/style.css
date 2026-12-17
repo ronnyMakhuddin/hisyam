@@ -279,3 +279,10 @@ html, body { max-width: 100%; overflow-x: clip; }
 .foto-usul figure img { display: block; height: 120px; max-width: 160px; object-fit: contain; border-radius: 10px; border: 1px solid var(--border); background: #F3ECDF; }
 .foto-usul figcaption { font-size: .72rem; color: var(--muted); text-align: center; margin-top: 3px; }
 .fside input[type=range] { width: 100%; accent-color: var(--plum-800); }
+
+/* ---------- logo ---------- */
+.brand-logo { width: 38px; height: 38px; flex: none; border-radius: 10px; background: var(--cream, #FBF7EF); display: grid; place-items: center; box-shadow: 0 0 0 1.5px var(--gold-500); }
+.brand-logo img { width: 30px; height: 30px; object-fit: contain; }
+.logo-hero { display: flex; justify-content: center; margin: 4px 0 18px; }
+.logo-hero img { width: min(260px, 70%); height: auto; }
+.gate-logo { display: block; width: 150px; height: auto; margin: 0 auto 8px; }

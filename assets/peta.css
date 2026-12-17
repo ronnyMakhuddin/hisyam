@@ -42,7 +42,8 @@ svg { display: block; }
 .searchbox input { flex: 1; min-width: 0; height: 100%; border: 0; outline: 0; background: transparent; font-size: 16px; color: var(--g-text); padding: 0 4px; }
 .searchbox input::placeholder { color: var(--g-muted); }
 .searchbox input::-webkit-search-cancel-button { display: none; }
-.searchbox .logo { width: 34px; height: 34px; margin: 0 4px; flex: none; border-radius: 9px; }
+.searchbox .logo { width: 34px; height: 34px; margin: 0 4px; flex: none; border-radius: 9px; background: #FBF7EF; display: grid; place-items: center; box-shadow: inset 0 0 0 1px rgba(0,0,0,.08); }
+.searchbox .logo img { width: 27px; height: 27px; object-fit: contain; }
 .suggest { position: absolute; left: 0; right: 0; top: 52px; background: #fff; border-radius: 12px; box-shadow: var(--shadow-2); overflow: hidden; max-height: 60vh; overflow-y: auto; }
 .sg-item { display: flex; align-items: center; gap: 14px; width: 100%; padding: 10px 16px; text-align: left; }
 .sg-item:hover, .sg-item.focus { background: var(--g-surface); }
