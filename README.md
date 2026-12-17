@@ -51,4 +51,4 @@ node test/devserver.mjs            # http://localhost:3000 dengan data contoh (k
 ```
 
 
-**Bacaan (wirid, aurod, sholawat).** Halaman `#/bacaan` menampilkan Faydhur Robbi, Kumpulan Aurod Bani KH. Hisyam, dan Sholawat yang ditulis ulang. Teksnya disimpan di tabel `bacaan` di Neon (bukan di repo). Pengurus bisa memperbaiki salah ketik lewat tombol **Ubah teks** di halaman bacaan. Format isi: `# Judul bagian`, `## Sub judul`, `> keterangan`, `- butir`, selain itu baris Arab; `×٣` menjadi lencana jumlah bacaan.
+**Kumpulan Aurod & Sholawat.** Halaman `#/bacaan` menampilkan Faydhur Robbi, Kumpulan Aurod Bani KH. Hisyam, dan Sholawat yang ditulis ulang. Teksnya disimpan di tabel `bacaan` di Neon (bukan di repo). Pengurus bisa memperbaiki salah ketik lewat tombol **Ubah teks** di halaman bacaan. Format isi: `# Judul bagian`, `## Sub judul`, `> keterangan`, `- butir`, selain itu baris Arab; `×٣` menjadi lencana jumlah bacaan.

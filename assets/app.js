@@ -83,7 +83,7 @@ function personRow(p, sub) {
 }
 
 // ---------- navigasi ----------
-const NAV = [['#/', 'Beranda', 'home'], ['#/pohon', 'Pohon', 'tree'], ['peta.html', 'Peta', 'map'], ['#/cari', 'Cari', 'search'], ['#/hubungan', 'Hubungan', 'link'], ['#/bacaan', 'Bacaan', 'baca'], ['#/tentang', 'Tentang', 'book']];
+const NAV = [['#/', 'Beranda', 'home'], ['#/pohon', 'Pohon', 'tree'], ['peta.html', 'Peta', 'map'], ['#/cari', 'Cari', 'search'], ['#/hubungan', 'Hubungan', 'link'], ['#/bacaan', 'Aurod', 'baca'], ['#/tentang', 'Tentang', 'book']];
 const NAV_HP = ['#/', '#/pohon', 'peta.html', '#/bacaan', '#/cari'];
 function renderNav() {
   const h = location.hash || '#/';
@@ -136,7 +136,7 @@ function pageHome() {
     </section>
     <section class="section map-cta">
       <a class="card mapcard" href="peta.html"><span class="mapcard-ico">${ic('map')}</span><span><b>Peta Sebaran Bani</b><small>Lihat di mana saja keluarga besar tinggal, per bani dan per kabupaten/kota.</small></span>${ic('chev')}</a>
-      <a class="card mapcard" href="#/bacaan"><span class="mapcard-ico gold">${ic('baca')}</span><span><b>Wirid, Aurod &amp; Sholawat</b><small>Faydhur Robbi, Kumpulan Aurod Bani KH. Hisyam, dan Sholawat, ditulis ulang agar mudah dibaca di HP.</small></span>${ic('chev')}</a>
+      <a class="card mapcard" href="#/bacaan"><span class="mapcard-ico gold">${ic('baca')}</span><span><b>Kumpulan Aurod &amp; Sholawat</b><small>Faydhur Robbi, Kumpulan Aurod Bani KH. Hisyam, dan Sholawat, ditulis ulang agar mudah dibaca di HP.</small></span>${ic('chev')}</a>
       <a class="card mapcard" href="#/tentang"><span class="mapcard-ico">${ic('book')}</span><span><b>Tentang KH. Hisyam</b><small>Riwayat singkat, lokasi penting, dan pengurus.</small></span>${ic('chev')}</a>
       <a class="card mapcard" href="#/hubungan"><span class="mapcard-ico g">${ic('link')}</span><span><b>Cek Hubungan Kekerabatan</b><small>Pilih dua nama untuk tahu hubungan dan leluhur bersamanya.</small></span>${ic('chev')}</a>
     </section>
@@ -350,7 +350,7 @@ function pageRelation(id) {
   show();
 }
 
-// ---------- halaman: bacaan (wirid, aurod, sholawat) ----------
+// ---------- halaman: bacaan (aurod & sholawat) ----------
 const BACA = { list: null, isi: new Map(), ukuran: Number(localStorage.getItem('ukuranArab')) || 1 };
 const angkaAr = /×\s?([٠-٩0-9]+)/g;
 function arabHtml(t) {
@@ -381,7 +381,7 @@ function renderBacaan(isi) {
 async function pageBacaanList() {
   app.innerHTML = '<div class="loading"><div class="spin"></div></div>';
   if (!BACA.list) { const r = await api('/api/bacaan'); if (!r.ok) { app.innerHTML = `<div class="empty">${esc(r.pesan || 'Gagal memuat.')}</div>`; return; } BACA.list = r.bacaan; }
-  app.innerHTML = `<div class="section-head"><h1>Wirid, Aurod &amp; Sholawat</h1></div>
+  app.innerHTML = `<div class="section-head"><h1>Kumpulan Aurod &amp; Sholawat</h1></div>
     <p class="muted" style="margin-top:-6px">Bacaan amalan keluarga besar Bani KH. Hisyam, ditulis ulang dari buku aslinya.</p>
     <div class="list">${BACA.list.map((b) => `<a class="card mapcard" href="#/bacaan/${esc(b.slug)}"><span class="mapcard-ico gold">${ic('baca')}</span><span><b>${esc(b.judul)}</b><small>${esc(b.sub || '')}</small></span>${ic('chev')}</a>`).join('') || '<div class="empty card">Belum ada bacaan.</div>'}</div>
     <p class="small muted" style="margin-top:14px">Teks ditulis ulang dari berkas PDF. Bila menemukan salah ketik atau harakat, sampaikan ke pengurus.</p>`;
@@ -391,7 +391,7 @@ async function pageBaca(slug) {
   let b = BACA.isi.get(slug);
   if (!b) { const r = await api(`/api/bacaan?slug=${encodeURIComponent(slug)}`); if (!r.ok) { app.innerHTML = `<div class="empty">${esc(r.pesan || 'Gagal memuat.')}</div>`; return; } b = r.bacaan; BACA.isi.set(slug, b); }
   const { html, toc } = renderBacaan(b.isi);
-  app.innerHTML = `<div class="crumbs"><a href="#/bacaan">Bacaan</a><span class="sep">›</span><b>${esc(b.judul)}</b></div>
+  app.innerHTML = `<div class="crumbs"><a href="#/bacaan">Aurod &amp; Sholawat</a><span class="sep">›</span><b>${esc(b.judul)}</b></div>
     <div class="baca-top"><div><h1 style="margin:0">${esc(b.judul)}</h1>${b.sub ? `<p class="muted small" style="margin:2px 0 0">${esc(b.sub)}</p>` : ''}</div>
       <div class="baca-ukuran" role="group" aria-label="Ukuran huruf Arab"><button data-uk="-1" aria-label="Perkecil">A−</button><button data-uk="1" aria-label="Perbesar">A+</button></div></div>
     ${toc.length > 2 ? `<details class="card baca-toc"><summary>Daftar isi (${toc.length} bagian)</summary><ol>${toc.map((x) => `<li><a href="#${x.id}" data-ke="${x.id}" dir="auto">${esc(x.t)}</a></li>`).join('')}</ol></details>` : ''}
