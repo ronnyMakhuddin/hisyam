@@ -17,7 +17,7 @@ Data awal diambil dari buku *Silsilah Bani H. Hisyam bin Basri* (Reuni ke-2, 202
 | `/#/p/<id>` | Profil: NIK, generasi, orang tua, pasangan, alamat, telepon (tautan WA), anak, saudara |
 | `/#/hubungan` | Cek hubungan kekerabatan dua anggota (sepupu, mindoan, keponakan, dll.) + leluhur bersama |
 | `/peta.html` | **Peta sebaran Bani** (gaya mapmu): pin per keluarga berwarna per bani, filter bani/wilayah/generasi, statistik per kabupaten/kota, kirim lokasi rumah (ditinjau pengurus) |
-| Unduh PDF | **Buku silsilah PDF** (A4): sampul, daftar isi, riwayat KH. Hisyam, daftar setiap bani dengan NIK, foto, pengurus. Seluruh keluarga atau satu bani; alamat/telepon opsional. Tombol di Beranda dan di Pohon |
+| Unduh PDF | **Buku silsilah PDF** (A4): sampul, daftar isi, riwayat KH. Hisyam, daftar setiap bani dengan NIK, foto, pengurus. Seluruh keluarga atau satu bani; alamat/telepon dan Kumpulan Aurod & Sholawat opsional. Tombol di Beranda dan di Pohon |
 | `/#/tentang` | Biografi singkat, cara membaca NIK, lokasi penting, susunan pengurus |
 | `/#/admin` | Pengurus: tambah/ubah/hapus anggota, tinjau usulan keluarga |
 
@@ -54,4 +54,4 @@ node test/devserver.mjs            # http://localhost:3000 dengan data contoh (k
 
 **Kumpulan Aurod & Sholawat.** Halaman `#/bacaan` menampilkan Faydhur Robbi, Kumpulan Aurod Bani KH. Hisyam, dan Sholawat yang ditulis ulang. Teksnya disimpan di tabel `bacaan` di Neon (bukan di repo). Pengurus bisa memperbaiki salah ketik lewat tombol **Ubah teks** di halaman bacaan. Format isi: `# Judul bagian`, `## Sub judul`, `> keterangan`, `- butir`, selain itu baris Arab; `×٣` menjadi lencana jumlah bacaan.
 
-**Buku silsilah PDF.** Dibuat di peramban dari data terbaru (`assets/buku.js`, jsPDF + AutoTable di `assets/vendor/`, dimuat hanya saat tombol unduh ditekan), jadi tidak ada beban tambahan di server.
+**Buku silsilah PDF.** Dibuat di peramban dari data terbaru (`assets/buku.js`, jsPDF + AutoTable di `assets/vendor/`, dimuat hanya saat tombol unduh ditekan), jadi tidak ada beban tambahan di server. Teks Arab bacaan digambar di kanvas peramban dengan huruf Amiri (harakat tetap rapi) lalu ditempel sebagai gambar JPEG, sehingga buku dengan aurod sekitar 5 MB.
