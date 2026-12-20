@@ -22,6 +22,7 @@ const P = {
   lock: '<rect x="4" y="11" width="16" height="10" rx="2"/><path d="M8 11V7a4 4 0 0 1 8 0v4"/>',
   users: '<path d="M16 21v-2a4 4 0 0 0-4-4H6a4 4 0 0 0-4 4v2"/><circle cx="9" cy="7" r="4"/><path d="M22 21v-2a4 4 0 0 0-3-3.9M16 3.1a4 4 0 0 1 0 7.8"/>',
   map: '<path d="M9 4 3 6v14l6-2 6 2 6-2V4l-6 2z"/><path d="M9 4v14M15 6v14"/>',
+  unduh: '<path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"/><path d="m7 10 5 5 5-5"/><path d="M12 15V3"/>',
   more: '<circle cx="5" cy="12" r="1.5"/><circle cx="12" cy="12" r="1.5"/><circle cx="19" cy="12" r="1.5"/>',
 };
 const ic = (n) => `<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">${P[n]}</svg>`;
@@ -137,6 +138,7 @@ function pageHome() {
     <section class="section map-cta">
       <a class="card mapcard" href="peta.html"><span class="mapcard-ico">${ic('map')}</span><span><b>Peta Sebaran Bani</b><small>Lihat di mana saja keluarga besar tinggal, per bani dan per kabupaten/kota.</small></span>${ic('chev')}</a>
       <a class="card mapcard" href="#/bacaan"><span class="mapcard-ico gold">${ic('baca')}</span><span><b>Kumpulan Aurod &amp; Sholawat</b><small>Faydhur Robbi, Kumpulan Aurod Bani KH. Hisyam, dan Sholawat, ditulis ulang agar mudah dibaca di HP.</small></span>${ic('chev')}</a>
+      <button class="card mapcard" data-buku><span class="mapcard-ico gold">${ic('unduh')}</span><span><b>Unduh Buku Silsilah (PDF)</b><small>Seluruh keluarga atau satu bani, lengkap dengan NIK dan foto, siap dibagikan atau dicetak.</small></span>${ic('chev')}</button>
       <a class="card mapcard" href="#/tentang"><span class="mapcard-ico">${ic('book')}</span><span><b>Tentang KH. Hisyam</b><small>Riwayat singkat, lokasi penting, dan pengurus.</small></span>${ic('chev')}</a>
       <a class="card mapcard" href="#/hubungan"><span class="mapcard-ico g">${ic('link')}</span><span><b>Cek Hubungan Kekerabatan</b><small>Pilih dua nama untuk tahu hubungan dan leluhur bersamanya.</small></span>${ic('chev')}</a>
     </section>
@@ -146,6 +148,7 @@ function pageHome() {
       <button class="btn btn-plum" data-usul>${ic('msg')} Kirim usulan</button>
     </section>`;
   app.querySelector('[data-usul]').onclick = () => formUsulan(null);
+  app.querySelector('[data-buku]').onclick = () => formBuku(0);
 }
 
 // ---------- halaman: pohon ----------
@@ -163,7 +166,7 @@ function pageTree(focusId) {
   app.innerHTML = `
     <div class="section-head"><h1>Pohon Keluarga</h1></div>
     <div class="chips"><button class="chip" data-b="0">Semua</button>${anak.map((a) => `<button class="chip" data-b="${a.id}">${a.urut}. ${esc(a.nama)}</button>`).join('')}</div>
-    <div class="row" style="margin:8px 0 12px"><button class="btn btn-ghost btn-sm" data-all="1">Buka semua</button><button class="btn btn-ghost btn-sm" data-all="0">Tutup semua</button>
+    <div class="row" style="margin:8px 0 12px"><button class="btn btn-ghost btn-sm" data-all="1">Buka semua</button><button class="btn btn-ghost btn-sm" data-all="0">Tutup semua</button><button class="btn btn-ghost btn-sm" data-buku>${ic('unduh')} Unduh PDF</button>
       <span class="muted small">NIK = Nomor Induk Keluarga sesuai buku</span></div>
     <div class="tree"></div>`;
   app.querySelectorAll('.chip').forEach((c) => (c.onclick = () => {
@@ -177,6 +180,7 @@ function pageTree(focusId) {
     else { S.open.clear(); S.open.add(base.id); }
     draw();
   }));
+  app.querySelector('[data-buku]').onclick = () => formBuku(S.banifilter);
   app.querySelector('.tree').onclick = (e) => {
     const t = e.target.closest('.tog'); if (!t) return;
     const id = Number(t.dataset.id);
@@ -415,6 +419,36 @@ function formBacaan(b) {
     const r = await api('/api/admin', { method: 'POST', body: JSON.stringify({ aksi: 'simpan_bacaan', slug: b.slug, isi: e.target.isi.value }) });
     if (!r.ok) return toast(r.pesan || 'Gagal menyimpan.');
     BACA.isi.delete(b.slug); closeModal(); toast('Bacaan tersimpan.'); pageBaca(b.slug);
+  };
+}
+
+// ---------- unduh buku silsilah (PDF) ----------
+function formBuku(awal = 0) {
+  let bani = awal;
+  const anak = S.kids.get(S.root.id);
+  const m = modal(`<div class="sheet-head"><h2>Unduh Buku Silsilah</h2><button class="x" data-close aria-label="Tutup">${ic('x')}</button></div>
+    <p class="muted small" style="margin-top:-4px">Buku PDF ukuran A4 berisi sampul, daftar isi, riwayat KH. Hisyam, dan daftar lengkap setiap bani dengan NIK. Dibuat dari data terbaru di aplikasi.</p>
+    <div class="f"><span style="display:block;font-size:.82rem;font-weight:700;color:var(--text);margin-bottom:4px">Isi buku</span>
+      <div class="chips" id="bkBani" style="padding-top:0;flex-wrap:wrap;overflow:visible"><button type="button" class="chip" data-b="0">Seluruh keluarga</button>${anak.map((a) => `<button type="button" class="chip" data-b="${a.id}">${a.urut}. ${esc(a.nama)}</button>`).join('')}</div></div>
+    <label class="check" style="margin-bottom:8px"><input type="checkbox" id="bkFoto" checked> Sertakan foto</label>
+    <label class="check" style="margin-bottom:6px"><input type="checkbox" id="bkKontak"> Sertakan alamat dan nomor telepon</label>
+    <p class="small muted" style="margin:0 0 14px">Berkas PDF mudah tersebar lewat WhatsApp. Centang alamat dan telepon hanya bila buku untuk kalangan keluarga sendiri.</p>
+    <button class="btn btn-plum" id="bkGo" style="width:100%">${ic('unduh')} Buat &amp; unduh PDF</button>
+    <p class="small muted" id="bkInfo" style="margin:10px 0 0;text-align:center" aria-live="polite"></p>`);
+  const tandai = () => m.querySelectorAll('#bkBani .chip').forEach((c) => c.classList.toggle('aktif', Number(c.dataset.b) === bani));
+  $('#bkBani', m).onclick = (e) => { const c = e.target.closest('.chip'); if (c) { bani = Number(c.dataset.b); tandai(); } };
+  tandai();
+  $('#bkGo', m).onclick = async () => {
+    const b = $('#bkGo', m); const info = $('#bkInfo', m);
+    b.disabled = true;
+    try {
+      const { buatBuku } = await import('./buku.js');
+      const r = await buatBuku({ S, genName, fotoUrl, bani, foto: $('#bkFoto', m).checked, kontak: $('#bkKontak', m).checked, onProgress: (t) => { info.textContent = t; } });
+      info.textContent = `Selesai: ${r.nama} (${r.halaman} halaman).`;
+      toast('Buku silsilah PDF sudah diunduh.');
+    } catch (e) {
+      console.error(e); info.textContent = e.message || 'Gagal membuat PDF.';
+    } finally { b.disabled = false; }
   };
 }
 

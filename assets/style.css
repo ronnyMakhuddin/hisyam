@@ -309,3 +309,4 @@ html, body { max-width: 100%; overflow-x: clip; }
   background: var(--gold-100); color: #7A5A00; vertical-align: middle; direction: ltr; unicode-bidi: isolate; }
 .baca-ket .kali, .baca-li .kali { font-size: .7rem; }
 .baca-edit { min-height: 60vh; font-family: 'Amiri', ui-monospace, monospace; font-size: 1rem; line-height: 1.7; }
+button.mapcard { width: 100%; text-align: left; font: inherit; cursor: pointer; }
