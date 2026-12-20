@@ -1,4 +1,5 @@
-// Server lokal untuk mencoba tampilan tanpa Neon: node test/devserver.mjs [data.json]
+// Server lokal untuk mencoba tampilan tanpa Neon: node test/devserver.mjs [data.json] [foto.json] [info.json]
+// foto.json: array {anggota_id,data,kecil,pos,keterangan}; info.json: array {kunci,nilai}. Jangan commit data keluarga.
 // data.json opsional: array anggota {id,parent_id,urut,nama,...}. Tanpa itu dipakai data contoh kecil.
 import http from 'node:http';
 import { readFileSync, existsSync } from 'node:fs';
@@ -21,6 +22,8 @@ let anggota = process.argv[2] ? JSON.parse(readFileSync(process.argv[2], 'utf8')
 const usul = [];
 const BACAAN = existsSync('/home/user/bacaan') ? ['faydhur', 'aurad', 'sholawat'].map((slug, i) => ({ slug, judul: slug, sub: '', urut: i, isi: readFileSync(`/home/user/bacaan/${slug}.txt`, 'utf8') })) : [];
 const fotos = new Map(); // anggota_id -> {data, kecil, pos, keterangan, diubah}
+if (process.argv[3]) for (const f of JSON.parse(readFileSync(process.argv[3], 'utf8'))) fotos.set(f.anggota_id, { data: f.data, kecil: f.kecil, pos: f.pos, keterangan: f.keterangan, diubah: 1 });
+const INFO = process.argv[4] ? JSON.parse(readFileSync(process.argv[4], 'utf8')) : [];
 const fake = async (strings, ...vals) => {
   const q = strings.join('?');
   if (/FROM bacaan ORDER BY/.test(q)) return BACAAN;
@@ -31,7 +34,7 @@ const fake = async (strings, ...vals) => {
   if (/INSERT INTO foto/.test(q)) { fotos.set(vals[0], { data: vals[1], kecil: vals[2], pos: vals[3], keterangan: vals[4] ?? fotos.get(vals[0])?.keterangan ?? null, diubah: Date.now() }); return []; }
   if (/UPDATE foto SET/.test(q)) { const f = fotos.get(vals[3]); if (f) Object.assign(f, { pos: vals[0], kecil: vals[1] ?? f.kecil, keterangan: vals[2], diubah: Date.now() }); return []; }
   if (/DELETE FROM foto/.test(q)) { fotos.delete(vals[0]); return []; }
-  if (/FROM info/.test(q)) return [];
+  if (/FROM info/.test(q)) return INFO;
   if (/count\(\*\)::int AS n FROM usulan/.test(q)) return [{ n: 0 }];
   if (/INSERT INTO usulan/.test(q)) { usul.push({ id: usul.length + 1, anggota_id: vals[0], jenis: vals[1], pengirim: vals[2], kontak: vals[3], isi: vals[4], lat: vals[5], lng: vals[6], data: vals[7] ? JSON.parse(vals[7]) : null, status: 'baru', dibuat: new Date() }); return []; }
   if (/FROM usulan u/.test(q)) return usul.map((u) => ({ ...u, anggota_nama: anggota.find((a) => a.id === u.anggota_id)?.nama }));
