@@ -62,7 +62,83 @@ const bersih = (s) => String(s ?? '').replace(/[\u2018\u2019\u02BC]/g, '\u2019')
 const pasTeks = (p) => p.pasangan.map((s) => s.nama + (s.wafat ? '*' : '')).join(', ');
 const labelPas = (p) => (p.jk === 'P' ? 'Suami' : p.jk === 'L' ? 'Istri' : 'Suami/Istri');
 
-export async function buatBuku({ S, genName, fotoUrl, bani = 0, foto = true, kontak = false, onProgress = () => {} }) {
+// ---------- teks Arab: digambar di kanvas peramban (huruf Amiri, harakat tepat), lalu ditempel sebagai gambar ----------
+const PXMM = 8; // resolusi gambar teks: 8 px per mm (~200 dpi)
+const adaArab = (t) => /[\u0600-\u06FF]/.test(t);
+const barisArab = (t) => adaArab(t) && !/[A-Za-z]{3,}/.test(t.replace(/«[^»]*»/g, ''));
+const rgb = (c) => `rgb(${c.join(',')})`;
+async function siapkanHuruf() {
+  if (!document.fonts?.load) return;
+  await Promise.all([
+    document.fonts.load('400 40px Amiri', 'بِسْمِ'), document.fonts.load('700 40px Amiri', 'بِسْمِ'),
+    document.fonts.load('400 40px "Plus Jakarta Sans"', 'Aa'), document.fonts.load('700 40px "Plus Jakarta Sans"', 'Aa'),
+  ]).catch(() => {});
+}
+// Pecah teks menjadi baris-baris gambar selebar lebarMm. arab=true: susun kata dari kanan, ×N menjadi lencana.
+function gambarTeks(teks, { arab = false, pt = 10, tebal = false, warna = C.text, lebarMm = 182, lh = 1.5 }) {
+  const cv = document.createElement('canvas'); const x = cv.getContext('2d');
+  const px = pt * 0.3528 * PXMM;
+  const huruf = arab ? `${tebal ? 700 : 400} ${px}px Amiri, 'Traditional Arabic', serif` : `${tebal ? 700 : 400} ${px}px 'Plus Jakarta Sans', Amiri, sans-serif`;
+  const hurufLencana = `700 ${px * 0.58}px 'Plus Jakarta Sans', sans-serif`;
+  const maks = lebarMm * PXMM; const tinggi = Math.ceil(px * lh);
+  const ukur = (t, f = huruf) => { x.font = f; return x.measureText(t).width; };
+  const hasil = [];
+  const kanvas = (w) => { const c = document.createElement('canvas'); c.width = Math.max(4, Math.ceil(w) + 6); c.height = tinggi; const g = c.getContext('2d'); g.fillStyle = '#fff'; g.fillRect(0, 0, c.width, c.height); return c; };
+  const jadi = (c, kanan) => ({ data: c.toDataURL('image/jpeg', 0.82), wMm: c.width / PXMM, hMm: c.height / PXMM, kanan });
+  if (arab) {
+    const token = [];
+    for (const bag of teks.split(/(×\s?[٠-٩0-9]+)/)) {
+      if (/^×/.test(bag)) token.push({ lencana: bag.replace(/×\s?/, '') + '×' });
+      else for (const k of bag.split(/\s+/).filter(Boolean)) token.push({ kata: k });
+    }
+    for (const t of token) t.w = t.kata ? ukur(t.kata) : ukur(t.lencana, hurufLencana) + px * 0.9;
+    const spasi = ukur(' ') * 1.25;
+    const baris = []; let kini = []; let lebar = 0;
+    for (const t of token) {
+      const tambah = (kini.length ? spasi : 0) + t.w;
+      if (kini.length && lebar + tambah > maks) { baris.push({ isi: kini, w: lebar }); kini = []; lebar = 0; }
+      lebar += (kini.length ? spasi : 0) + t.w; kini.push(t);
+    }
+    if (kini.length) baris.push({ isi: kini, w: lebar });
+    for (const b of baris) {
+      const c = kanvas(b.w); const g = c.getContext('2d');
+      let xx = c.width - 3; const yy = tinggi * 0.55;
+      for (const t of b.isi) {
+        if (t.kata) {
+          g.font = huruf; g.fillStyle = rgb(warna); g.direction = 'rtl'; g.textAlign = 'right'; g.textBaseline = 'middle';
+          g.fillText(t.kata, xx, yy);
+        } else {
+          const hL = px * 0.8; const x0 = xx - t.w + px * 0.1;
+          g.fillStyle = rgb(C.gold100); g.beginPath(); g.roundRect ? g.roundRect(x0, yy - hL / 2, t.w - px * 0.2, hL, hL / 2) : g.rect(x0, yy - hL / 2, t.w - px * 0.2, hL); g.fill();
+          g.font = hurufLencana; g.fillStyle = rgb(C.goldTua); g.direction = 'ltr'; g.textAlign = 'center'; g.textBaseline = 'middle';
+          g.fillText(t.lencana, x0 + (t.w - px * 0.2) / 2, yy);
+        }
+        xx -= t.w + spasi;
+      }
+      hasil.push(jadi(c, true));
+    }
+    return hasil;
+  }
+  // teks campuran (Latin + Arab): biarkan peramban mengatur arah tulisan per baris
+  const kanan = /[\u0600-\u06FF]/.test((teks.match(/[A-Za-z\u0600-\u06FF]/) || [''])[0]); // arah dari huruf kuat pertama
+  const rapi = teks.replace(/×\s?([٠-٩0-9]+)/g, ' $1×');
+  const baris = []; let kini = '';
+  for (const k of rapi.split(/\s+/).filter(Boolean)) {
+    const coba = kini ? `${kini} ${k}` : k;
+    if (kini && ukur(coba) > maks) { baris.push(kini); kini = k; } else kini = coba;
+  }
+  if (kini) baris.push(kini);
+  for (const b of baris) {
+    const c = kanvas(ukur(b)); const g = c.getContext('2d');
+    g.font = huruf; g.fillStyle = rgb(warna); g.textBaseline = 'middle';
+    g.direction = kanan ? 'rtl' : 'ltr'; g.textAlign = kanan ? 'right' : 'left';
+    g.fillText(b, kanan ? c.width - 3 : 3, tinggi * 0.55);
+    hasil.push(jadi(c, kanan));
+  }
+  return hasil;
+}
+
+export async function buatBuku({ S, genName, fotoUrl, bani = 0, foto = true, kontak = false, aurod = false, ambilBacaan = null, onProgress = () => {} }) {
   onProgress('Menyiapkan pustaka PDF…');
   const { jsPDF, autoTable } = await pustaka();
   const root = S.root;
@@ -84,6 +160,12 @@ export async function buatBuku({ S, genName, fotoUrl, bani = 0, foto = true, kon
       ...kecil.map(async (p) => { const g = await gambar(fotoUrl(p, true), { bulat: true, maks: 160 }); if (g) fotoKecil.set(p.id, g); onProgress(`Mengambil foto… ${++n}/${total}`); }),
     ]);
   }
+
+  let daftarBacaan = [];
+  if (aurod && ambilBacaan) { onProgress('Mengambil Kumpulan Aurod & Sholawat…'); daftarBacaan = await ambilBacaan(); await siapkanHuruf(); }
+  const peng = S.info.pengurus; const lok = S.info.lokasi || [];
+  const nToc = 1 + daftarBani.length + daftarBacaan.length + (peng || lok.length ? 1 : 0);
+  const barisToc = nToc > 11 ? 8.8 : 9.5;
 
   onProgress('Menyusun halaman…');
   const doc = new jsPDF({ unit: 'mm', format: 'a4', compress: true });
@@ -137,7 +219,7 @@ export async function buatBuku({ S, genName, fotoUrl, bani = 0, foto = true, kon
   const isiToc = [];
   const hidup = S.list.filter((p) => !p.wafat).length;
   const maxD = Math.max(...S.list.map((p) => p.depth));
-  let y = yToc + (daftarBani.length + 2) * 9.5 + 6;
+  let y = yToc + nToc * barisToc + 4;
   const kotak = [[S.list.length - 1, 'Keturunan tercatat'], [semuaBani.length, 'Putra-putri (Bani)'], [maxD, 'Generasi'], [hidup, 'Masih hidup']];
   const kw = (W - 2 * M - 3 * 4) / 4;
   kotak.forEach(([n, t], i) => {
@@ -248,8 +330,71 @@ export async function buatBuku({ S, genName, fotoUrl, bani = 0, foto = true, kon
     });
   }
 
-  // ---------- 5. pengurus & lokasi penting ----------
-  const peng = S.info.pengurus; const lok = S.info.lokasi || [];
+  // ---------- 5. kumpulan aurod & sholawat (opsional) ----------
+  if (daftarBacaan.length) {
+    const CW = W - 2 * M; const BAWAH = H - 18; const ATAS = 20;
+    for (const bc of daftarBacaan) {
+      onProgress(`Menyusun ${bc.judul}…`);
+      doc.addPage(); const hal = doc.getNumberOfPages(); judulHal.set(hal, bc.judul);
+      isiToc.push({ t: bc.judul, s: bc.sub || 'Kumpulan Aurod & Sholawat', hal });
+      kepala('Kumpulan Aurod & Sholawat', bc.judul, bc.sub || '');
+      y = 44;
+      const ruang = (h) => { if (y + h > BAWAH) { doc.addPage(); y = ATAS; return true; } return false; };
+      const tempel = (gb, indent = 0) => {
+        for (const g of gb) {
+          ruang(g.hMm);
+          const xx = g.kanan ? W - M - g.wMm : M + indent;
+          doc.addImage(g.data, 'JPEG', xx, y, g.wMm, g.hMm, undefined, 'FAST');
+          y += g.hMm;
+        }
+      };
+      const latin = (t, { ukuran = 9.5, gaya = 'normal', warna: wr = C.body, indent = 0, lh = 4.6 } = {}) => {
+        font(gaya, ukuran); warna(wr);
+        for (const b of doc.splitTextToSize(bersih(t), CW - indent)) { ruang(lh); doc.text(b, M + indent, y + lh * 0.72); y += lh; }
+      };
+      let sebelumArab = false; let bagian = 0;
+      for (const raw of String(bc.isi || '').split('\n')) {
+        const l = raw.trim();
+        if (!l) { sebelumArab = false; continue; }
+        if (l.startsWith('# ')) {
+          const t = l.slice(2);
+          if (bagian++) y += 5;
+          ruang(22); // judul jangan sendirian di bawah halaman
+          if (adaArab(t)) tempel(gambarTeks(t, { pt: 12, tebal: true, warna: C.plum800, lebarMm: CW }));
+          else latin(t, { ukuran: 12.5, gaya: 'bold', warna: C.plum800, lh: 6 });
+          fill(C.gold100); doc.rect(M, y + 0.8, CW, 0.9, 'F'); y += 4;
+          sebelumArab = false; continue;
+        }
+        if (l.startsWith('## ')) {
+          const t = l.slice(3); y += 2; ruang(14);
+          if (adaArab(t)) tempel(gambarTeks(t, { pt: 11, tebal: true, warna: C.green, lebarMm: CW, lh: 1.7 }));
+          else latin(t, { ukuran: 10.5, gaya: 'bold', warna: C.green, lh: 5.4 });
+          sebelumArab = false; continue;
+        }
+        if (l.startsWith('- ')) {
+          const t = l.slice(2); const yb = y;
+          if (adaArab(t)) tempel(gambarTeks(t, { pt: 9.5, warna: C.body, lebarMm: CW - 6, lh: 1.7 }), 5);
+          else latin(t, { indent: 5 });
+          font('bold', 9.5); warna(C.goldTua); if (y > yb) doc.text('•', M + 1, yb + 3.4);
+          sebelumArab = false; continue;
+        }
+        if (l.startsWith('> ') || !barisArab(l)) {
+          const t = l.startsWith('> ') ? l.slice(2) : l;
+          y += 0.8;
+          if (adaArab(t)) tempel(gambarTeks(t, { pt: 9, warna: C.muted, lebarMm: CW, lh: 1.8 }));
+          else latin(t, { ukuran: 9, gaya: 'italic', warna: C.muted, lh: 4.4 });
+          y += 1.2; sebelumArab = false; continue;
+        }
+        // baris Arab
+        const gb = gambarTeks(l, { arab: true, pt: 15, warna: C.text, lebarMm: CW, lh: 2.25 });
+        if (sebelumArab && !ruang(gb[0].hMm + 2)) { doc.setDrawColor(...C.border); doc.setLineDashPattern([0.8, 0.8], 0); doc.setLineWidth(0.25); doc.line(M, y + 0.6, W - M, y + 0.6); doc.setLineDashPattern([], 0); y += 1.5; }
+        tempel(gb);
+        sebelumArab = true;
+      }
+    }
+  }
+
+  // ---------- 6. pengurus & lokasi penting ----------
   if (peng || lok.length) {
     doc.addPage(); judulHal.set(doc.getNumberOfPages(), 'Pengurus');
     isiToc.push({ t: peng ? 'Pengurus dan lokasi penting' : 'Lokasi penting', s: peng?.judul || '', hal: doc.getNumberOfPages() });
@@ -288,9 +433,9 @@ export async function buatBuku({ S, genName, fotoUrl, bani = 0, foto = true, kon
     font('bold', 10.5); warna(C.plum800); tulis(String(e.hal), W - M, yt, { align: 'right' });
     doc.setDrawColor(...C.border); doc.setLineDashPattern([0.4, 1], 0); doc.setLineWidth(0.3);
     doc.line(M + lebar + 2, yt - 0.6, W - M - 9, yt - 0.6); doc.setLineDashPattern([], 0);
-    if (e.s) { font('normal', 8.2); warna(C.muted); tulis(e.s.length > 110 ? e.s.slice(0, 107) + '…' : e.s, M, yt + 4); }
+    if (e.s) { font('normal', 7.8); warna(C.muted); tulis(e.s.length > 110 ? e.s.slice(0, 107) + '…' : e.s, M, yt + 3.7); }
     doc.link(M, yt - 4.5, W - 2 * M, 9, { pageNumber: e.hal });
-    yt += 9.5;
+    yt += barisToc;
   }
   const total = doc.getNumberOfPages();
   let jalanJudul = '';

@@ -423,6 +423,17 @@ function formBacaan(b) {
 }
 
 // ---------- unduh buku silsilah (PDF) ----------
+// Semua bacaan lengkap (untuk bab aurod di buku PDF), memakai cache halaman bacaan.
+async function ambilBacaan() {
+  if (!BACA.list) { const r = await api('/api/bacaan'); if (!r.ok) throw new Error(r.pesan || 'Gagal memuat bacaan.'); BACA.list = r.bacaan; }
+  const hasil = [];
+  for (const b of BACA.list) {
+    let isi = BACA.isi.get(b.slug);
+    if (!isi) { const r = await api(`/api/bacaan?slug=${encodeURIComponent(b.slug)}`); if (!r.ok) throw new Error(r.pesan || 'Gagal memuat bacaan.'); isi = r.bacaan; BACA.isi.set(b.slug, isi); }
+    hasil.push({ ...isi, sub: isi.sub ?? b.sub });
+  }
+  return hasil;
+}
 function formBuku(awal = 0) {
   let bani = awal;
   const anak = S.kids.get(S.root.id);
@@ -431,6 +442,7 @@ function formBuku(awal = 0) {
     <div class="f"><span style="display:block;font-size:.82rem;font-weight:700;color:var(--text);margin-bottom:4px">Isi buku</span>
       <div class="chips" id="bkBani" style="padding-top:0;flex-wrap:wrap;overflow:visible"><button type="button" class="chip" data-b="0">Seluruh keluarga</button>${anak.map((a) => `<button type="button" class="chip" data-b="${a.id}">${a.urut}. ${esc(a.nama)}</button>`).join('')}</div></div>
     <label class="check" style="margin-bottom:8px"><input type="checkbox" id="bkFoto" checked> Sertakan foto</label>
+    <label class="check" style="margin-bottom:8px"><input type="checkbox" id="bkAurod"> Sertakan Kumpulan Aurod &amp; Sholawat</label>
     <label class="check" style="margin-bottom:6px"><input type="checkbox" id="bkKontak"> Sertakan alamat dan nomor telepon</label>
     <p class="small muted" style="margin:0 0 14px">Berkas PDF mudah tersebar lewat WhatsApp. Centang alamat dan telepon hanya bila buku untuk kalangan keluarga sendiri.</p>
     <button class="btn btn-plum" id="bkGo" style="width:100%">${ic('unduh')} Buat &amp; unduh PDF</button>
@@ -443,7 +455,7 @@ function formBuku(awal = 0) {
     b.disabled = true;
     try {
       const { buatBuku } = await import('./buku.js');
-      const r = await buatBuku({ S, genName, fotoUrl, bani, foto: $('#bkFoto', m).checked, kontak: $('#bkKontak', m).checked, onProgress: (t) => { info.textContent = t; } });
+      const r = await buatBuku({ S, genName, fotoUrl, bani, foto: $('#bkFoto', m).checked, kontak: $('#bkKontak', m).checked, aurod: $('#bkAurod', m).checked, ambilBacaan, onProgress: (t) => { info.textContent = t; } });
       info.textContent = `Selesai: ${r.nama} (${r.halaman} halaman).`;
       toast('Buku silsilah PDF sudah diunduh.');
     } catch (e) {
